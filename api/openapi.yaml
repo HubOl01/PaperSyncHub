@@ -1,0 +1,536 @@
+openapi: 3.0.3
+info:
+  title: PaperSyncHub Local API
+  description: |
+    Локальный REST API десктоп-приложения ОргСтатья.
+    Связь между Avalonia UI (C#) и Local Backend (C#, PostgreSQL).
+    Работает без интернета; сетевые вызовы (AI, антиплагиат, CrossRef) — только по кнопке пользователя.
+  version: 1.0.0
+
+servers:
+  - url: http://127.0.0.1:5000/api/v1
+    description: Локальный бэкенд (доступ только с этой машины)
+
+security:
+  - LocalSecret: []
+
+paths:
+  /projects:
+    get:
+      summary: Список локальных проектов
+      operationId: listProjects
+      tags: [Projects]
+      responses:
+        "200":
+          description: Список проектов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+
+  /projects/{projectId}/artifacts:
+    post:
+      summary: Импортировать артефакт (UC-04)
+      operationId: importArtifact
+      tags: [Artifacts]
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArtifactImportRequest"
+      responses:
+        "201":
+          description: Артефакт создан, хэш вычислен
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Artifact"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /artifacts/{artifactId}/execute:
+    post:
+      summary: Запустить код из документа (UC-03)
+      operationId: executeArtifact
+      tags: [Compute]
+      parameters:
+        - $ref: "#/components/parameters/ArtifactId"
+      responses:
+        "200":
+          description: Успешное выполнение или ожидаемая ошибка скрипта
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExecutionLog"
+              example:
+                id: "30000000-0000-0000-0000-000000000001"
+                artifact_id: "20000000-0000-0000-0000-000000000002"
+                status: "SUCCESS"
+                stdout: "Анализ завершён. Итог: 152 записи обработано."
+                stderr: ""
+                duration_ms: 980
+                exit_code: 0
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "408":
+          description: Таймаут выполнения (Kernel Timeout)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: "KERNEL_TIMEOUT"
+                message: "Превышен таймаут 30 с; процесс принудительно завершён"
+        "500":
+          description: Внутренняя ошибка бэкенда или нехватка памяти
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /artifacts/{artifactId}/ai-assist:
+    post:
+      summary: AI-помощь с текстом (UC-07, нужен интернет, только по кнопке)
+      operationId: aiAssist
+      tags: [Ai]
+      parameters:
+        - $ref: "#/components/parameters/ArtifactId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiAssistRequest"
+      responses:
+        "200":
+          description: Готовый результат от AI-сервиса
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiAssistResult"
+              example:
+                id: "40000000-0000-0000-0000-000000000001"
+                artifact_id: "20000000-0000-0000-0000-000000000001"
+                action: "SUMMARIZE"
+                result_text: "Краткое содержание: описаны метод и результаты эксперимента..."
+                tokens_used: 412
+                model: "gpt-4o-mini"
+                created_at: "2025-11-10T12:00:00+03:00"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: Нет текста для обработки (артефакт пустой или не ARTICLE/NOTE)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Нет подключения к интернету или AI-сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: "NETWORK_UNAVAILABLE"
+                message: "Нет подключения к интернету; операция отменена"
+        "504":
+          description: AI-сервис не ответил за 30 с
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: "AI_TIMEOUT"
+                message: "AI-сервис не ответил за 30 с; повторите попытку"
+
+  /projects/{projectId}/dependencies:
+    get:
+      summary: Граф зависимостей и статусы is_outdated
+      operationId: getDependencies
+      tags: [Dependencies]
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      responses:
+        "200":
+          description: Список зависимостей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ArtifactDependency"
+
+  /bibliography/fetch:
+    get:
+      summary: Поиск метаданных по DOI (CrossRef, нужен интернет)
+      operationId: fetchBibliography
+      tags: [Bibliography]
+      parameters:
+        - name: doi
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: BibTeX найден
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BibliographyEntry"
+        "404":
+          description: DOI не найден в CrossRef
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Нет интернета или CrossRef недоступен
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /projects/{projectId}/versions:
+    post:
+      summary: Зафиксировать версию проекта в локальном Git (UC-06)
+      operationId: commitProject
+      tags: [Versioning]
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommitRequest"
+      responses:
+        "201":
+          description: Коммит создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectVersion"
+        "409":
+          description: Есть устаревшие зависимости (блокировка или предупреждение)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: "OUTDATED_DEPS"
+                message: "В проекте 2 устаревшие зависимости; используйте force=true"
+                details:
+                  outdated_count: 2
+
+  /projects/{projectId}/plagiarism-check:
+    post:
+      summary: Запустить проверку оригинальности (UC-15, нужен интернет, только по кнопке)
+      operationId: startPlagiarismCheck
+      tags: [Plagiarism]
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlagiarismCheckRequest"
+      responses:
+        "202":
+          description: Проверка принята в работу; статус опрашивается отдельным запросом
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlagiarismReport"
+              example:
+                id: "50000000-0000-0000-0000-000000000001"
+                project_id: "10000000-0000-0000-0000-000000000001"
+                status: "PROCESSING"
+                originality_percent: null
+                created_at: "2025-11-10T13:00:00+03:00"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: В проекте нет текстовых артефактов для проверки
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Нет интернета или сервис антиплагиата недоступен
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: "PLAGIARISM_UNAVAILABLE"
+                message: "Сервис антиплагиата недоступен; попробуйте позже"
+
+  /projects/{projectId}/plagiarism-reports/{reportId}:
+    get:
+      summary: Получить результат проверки оригинальности (опрос статуса)
+      operationId: getPlagiarismReport
+      tags: [Plagiarism]
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+        - $ref: "#/components/parameters/ReportId"
+      responses:
+        "200":
+          description: Текущее состояние отчёта (PROCESSING / COMPLETED / FAILED)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlagiarismReport"
+              example:
+                id: "50000000-0000-0000-0000-000000000001"
+                project_id: "10000000-0000-0000-0000-000000000001"
+                status: "COMPLETED"
+                originality_percent: 87.5
+                matched_sources:
+                  - title: "Автоматизация научных статей"
+                    url: "https://example.org/article/123"
+                    percent: 6.2
+                created_at: "2025-11-10T13:00:00+03:00"
+                completed_at: "2025-11-10T13:04:00+03:00"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /projects/{projectId}/export:
+    post:
+      summary: Сгенерировать ZIP-архив для сдачи (UC-08)
+      operationId: exportProject
+      tags: [Export]
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      responses:
+        "200":
+          description: Архив готов
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportResult"
+        "507":
+          description: Недостаточно места на диске
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+components:
+  securitySchemes:
+    LocalSecret:
+      type: apiKey
+      in: header
+      name: X-Local-Secret
+      description: Одноразовый токен, который бэкенд передаёт UI при запуске
+
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ArtifactId:
+      name: artifactId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ReportId:
+      name: reportId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    Project:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        local_path:
+          { type: string, description: "Абсолютный путь к папке проекта" }
+        citation_style: { type: string, enum: [GOST, IEEE, APA] }
+
+    Artifact:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        name: { type: string }
+        type: { type: string, enum: [ARTICLE, CODE, DATASET, NOTE, FIGURE] }
+        relative_path: { type: string }
+        status: { type: string, enum: [ACTIVE, MISSING, ARCHIVED] }
+        content_hash: { type: string, description: "SHA-256 содержимого файла" }
+
+    ArtifactImportRequest:
+      type: object
+      required: [name, type, file_path]
+      properties:
+        name: { type: string }
+        type: { type: string, enum: [ARTICLE, CODE, DATASET, NOTE, FIGURE] }
+        file_path:
+          { type: string, description: "Абсолютный путь к файлу на диске" }
+
+    ArtifactDependency:
+      type: object
+      properties:
+        source_artifact_id: { type: string, format: uuid }
+        target_artifact_id: { type: string, format: uuid }
+        dependency_type: { type: string, enum: [GENERATES, READS, CITES] }
+        is_outdated: { type: boolean }
+
+    ExecutionLog:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        artifact_id: { type: string, format: uuid }
+        status: { type: string, enum: [SUCCESS, FAILED, TIMEOUT, CANCELLED] }
+        stdout: { type: string }
+        stderr: { type: string }
+        duration_ms: { type: integer }
+        exit_code: { type: integer, nullable: true }
+
+    AiAssistRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [REWRITE, SUMMARIZE, CONTINUE, FIX_STYLE]
+          description: "Что сделать с текстом"
+        instruction:
+          type: string
+          description: "Уточнение пользователя (необязательно)"
+        text:
+          type: string
+          description: "Текст напрямую; если пусто — берётся содержимое артефакта"
+
+    AiAssistResult:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        artifact_id: { type: string, format: uuid }
+        action:
+          { type: string, enum: [REWRITE, SUMMARIZE, CONTINUE, FIX_STYLE] }
+        result_text: { type: string }
+        tokens_used: { type: integer }
+        model: { type: string, description: "Модель, которая ответила" }
+        created_at: { type: string, format: date-time }
+
+    PlagiarismCheckRequest:
+      type: object
+      properties:
+        artifact_ids:
+          type: array
+          description: "Какие тексты проверять; если пусто — все ARTICLE проекта"
+          items: { type: string, format: uuid }
+
+    PlagiarismReport:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        status: { type: string, enum: [PENDING, PROCESSING, COMPLETED, FAILED] }
+        originality_percent: { type: number, nullable: true }
+        matched_sources:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/MatchedSource"
+        error_message: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        completed_at: { type: string, format: date-time, nullable: true }
+
+    MatchedSource:
+      type: object
+      properties:
+        title: { type: string }
+        url: { type: string }
+        percent: { type: number, description: "Доля совпадения с источником" }
+
+    BibliographyEntry:
+      type: object
+      properties:
+        citation_key: { type: string }
+        title: { type: string }
+        authors: { type: string }
+        year: { type: integer }
+        doi: { type: string, nullable: true }
+        raw_bibtex: { type: string }
+
+    CommitRequest:
+      type: object
+      required: [message, force]
+      properties:
+        message: { type: string }
+        force:
+          type: boolean
+          description: "Игнорировать предупреждения об устаревших зависимостях"
+
+    ProjectVersion:
+      type: object
+      properties:
+        commit_hash: { type: string, description: "SHA-1 Git-коммита" }
+        message: { type: string }
+        created_at: { type: string, format: date-time }
+
+    ExportResult:
+      type: object
+      properties:
+        archive_path:
+          { type: string, description: "Локальный путь к сгенерированному ZIP" }
+        size_bytes: { type: integer }
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: "Машиночитаемый код ошибки"
+          enum:
+            - KERNEL_TIMEOUT
+            - KERNEL_OOM
+            - OUTDATED_DEPS
+            - ARTIFACT_MISSING
+            - DOI_NOT_FOUND
+            - CROSSREF_UNAVAILABLE
+            - NETWORK_UNAVAILABLE
+            - AI_TIMEOUT
+            - AI_UNAVAILABLE
+            - PLAGIARISM_UNAVAILABLE
+            - PLAGIARISM_TIMEOUT
+            - ENOSPC
+            - NOT_FOUND
+            - VALIDATION_ERROR
+        message: { type: string }
+        details:
+          { type: object, description: "Дополнительные данные об ошибке" }
+
+  responses:
+    NotFound:
+      description: Ресурс не найден
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    UnprocessableEntity:
+      description: Ошибка валидации (файл не существует, не читается и т.п.)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
