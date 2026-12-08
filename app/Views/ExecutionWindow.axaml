@@ -1,0 +1,52 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:app.ViewModels" xmlns:models="using:app.Models"
+        x:Class="app.Views.ExecutionWindow" x:DataType="vm:ExecutionViewModel"
+        Title="Вычисления проекта" Width="540" Height="430" MinWidth="360" MinHeight="300" WindowStartupLocation="CenterOwner">
+    <Grid RowDefinitions="Auto,*">
+        <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="18,14">
+            <StackPanel Spacing="8">
+                <TextBlock Text="Скрипт проекта" Classes="section"/>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <ComboBox ItemsSource="{Binding Scripts}" SelectedItem="{Binding SelectedScript}"
+                              IsEnabled="{Binding !IsRunning}" HorizontalAlignment="Stretch" PlaceholderText="Нет скриптов">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="models:Artifact">
+                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                        </DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Grid.Column="1" Classes="primary" Command="{Binding RunCommand}" Content="Запустить"/>
+                </Grid>
+                <SelectableTextBlock Text="{Binding SelectedScript.RelativePath}" FontSize="12" Foreground="{StaticResource Muted}"
+                                     MaxLines="2" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" ToolTip.Tip="{Binding SelectedScript.RelativePath}"/>
+                <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding Status}" TextWrapping="Wrap"
+                           IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            </StackPanel>
+        </Border>
+        <Grid Grid.Row="1" RowDefinitions="Auto,*" Margin="18,14" RowSpacing="10">
+            <TextBlock Text="Журнал запусков" Classes="section"/>
+            <ScrollViewer Grid.Row="1">
+                <StackPanel>
+                    <TextBlock Classes="caption" IsVisible="{Binding !History.Count}" Text="Для этого скрипта ещё нет записей."/>
+                    <ItemsControl ItemsSource="{Binding History}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:ExecutionLog">
+                                <Border Classes="surface" Margin="0,0,0,8">
+                                    <Grid RowDefinitions="Auto,Auto">
+                                        <Border Background="#F1F1F7" CornerRadius="8,8,0,0" Padding="10,6">
+                                            <WrapPanel>
+                                                <TextBlock Classes="caption" Text="{Binding CreatedAt, StringFormat='{}{0:dd.MM.yyyy HH:mm} UTC'}" Margin="0,0,12,0"/>
+                                                <TextBlock Classes="caption" Text="{Binding ExitCode, StringFormat='Код {0}'}" Margin="0,0,12,0"/>
+                                                <TextBlock Classes="caption" Text="{Binding DurationMs, StringFormat='{}{0} мс'}"/>
+                                            </WrapPanel>
+                                        </Border>
+                                        <SelectableTextBlock Grid.Row="1" Margin="10,8" Text="{Binding Output}" TextWrapping="Wrap"
+                                                             FontFamily="Menlo, Consolas, DejaVu Sans Mono, monospace"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>

@@ -6,11 +6,13 @@
              RequestedThemeVariant="Light">
              <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
              <Application.Resources>
-                 <SolidColorBrush x:Key="SecondBackground">#4F46E5</SolidColorBrush>
-                 <SolidColorBrush x:Key="SecondHoverBackground">#3730A3</SolidColorBrush>
-                 <SolidColorBrush x:Key="PrimaryBackground">#F0F0F0</SolidColorBrush>
-                 <SolidColorBrush x:Key="PrimaryBarBackground">White</SolidColorBrush>
-                 
+                 <SolidColorBrush x:Key="CanvasBrush">#F6F6FA</SolidColorBrush>
+                 <SolidColorBrush x:Key="Ink">#252638</SolidColorBrush>
+                 <SolidColorBrush x:Key="Muted">#5D6174</SolidColorBrush>
+                 <SolidColorBrush x:Key="Line">#DBDDE6</SolidColorBrush>
+                 <SolidColorBrush x:Key="AccentInk">#554BC8</SolidColorBrush>
+                 <SolidColorBrush x:Key="AccentTint">#EDEBFC</SolidColorBrush>
+
                  <converters:PriorityToRussianConverter x:Key="PriorityConverter"/>
                  <converters:StatusToRussianConverter x:Key="StatusConverter"/>
                  <converters:PriorityToColorConverter x:Key="PriorityColorConverter"/>

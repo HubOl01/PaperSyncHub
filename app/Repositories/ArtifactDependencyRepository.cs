@@ -16,6 +16,14 @@ public class ArtifactDependencyRepository
     {
     }
 
+    public Task<bool> HasLinksAsync(int artifactId) =>
+        Context.ArtifactDependencies.AnyAsync(link =>
+            link.SourceArtifactId == artifactId || link.TargetArtifactId == artifactId);
+
+    public Task<bool> HasOutdatedLinksAsync(int projectId) =>
+        Context.ArtifactDependencies.AnyAsync(link =>
+            link.SourceArtifact!.ProjectId == projectId && link.IsDeprecated);
+
     public async Task<List<ArtifactDependency>>
         GetDependenciesAsync(int artifactId)
     {

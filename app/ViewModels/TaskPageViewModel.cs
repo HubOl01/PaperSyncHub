@@ -22,7 +22,7 @@ public partial class TaskPageViewModel : ViewModelBase
     [ObservableProperty] private TaskItem? _editingTask;
 
     // Поля редактора
-    [ObservableProperty] private string _taskTitle = "";
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveTaskCommand))] private string _taskTitle = "";
     [ObservableProperty] private string _taskDescription = "";
     [ObservableProperty] private TaskPriority _taskPriority = TaskPriority.Medium;
     [ObservableProperty] private DateTime? _taskDueDate;
@@ -106,7 +106,9 @@ public partial class TaskPageViewModel : ViewModelBase
         IsEditingExisting = true;
     }
 
-    [RelayCommand]
+    private bool CanSaveTask() => !string.IsNullOrWhiteSpace(TaskTitle);
+
+    [RelayCommand(CanExecute = nameof(CanSaveTask))]
     private async Task SaveTask()
     {
         if (string.IsNullOrWhiteSpace(TaskTitle)) return;

@@ -1,88 +1,112 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using app.Models;
 using app.Repositories;
 using app.Services;
 using app.Views;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
-using AvaloniaEdit;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Task = System.Threading.Tasks.Task;
 
 namespace app.ViewModels;
 
 public partial class ProjectPageViewModel : ViewModelBase
 {
     private readonly Project _project;
-    private readonly ArtifactRepository _artifactRepo;
-    private readonly GitCommitRepository _gitCommitRepo;
     private readonly MainWindowViewModel _main;
-    private readonly GitService _gitService;
-    
-
-    [ObservableProperty] private bool _isGitPanelVisible;
-    [ObservableProperty] private GitPanelViewModel? _gitPanel;
+    private readonly ArtifactRepository _artifacts;
+    private readonly GitPanelViewModel _versions;
+    private static Window? Owner =>
+        (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
 
     [ObservableProperty] private string _projectName;
-    [ObservableProperty] private ObservableCollection<Artifact> _artifacts = new();
-    [ObservableProperty] private ObservableCollection<GitCommit> _commits = new();
-    [ObservableProperty] private ViewModelBase? _centerContent;
+    [ObservableProperty] private string _newProjectName = "";
+    [ObservableProperty] private bool _isRenamingProject;
+    [ObservableProperty] private string _status = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsTemplates), nameof(IsTasks))]
+    private ViewModelBase? _centerContent;
+    public bool IsOverview => CenterContent == null;
+    public bool IsTemplates => CenterContent is TemplatesPageViewModel;
+    public bool IsTasks => CenterContent is TaskPageViewModel;
+    [ObservableProperty] private Artifact? _selectedArtifact;
+    public ObservableCollection<Artifact> Artifacts { get; } = new();
 
     public ProjectPageViewModel(Project project, MainWindowViewModel main,
-        ArtifactRepository artifactRepo, GitCommitRepository gitCommitRepo, GitService gitService )
+        ArtifactRepository artifactRepo, GitCommitRepository gitCommitRepo, GitService gitService)
     {
         _project = project;
         _main = main;
-        _artifactRepo = artifactRepo;
-        _gitCommitRepo = gitCommitRepo;
+        _artifacts = artifactRepo;
         _projectName = project.Name;
-
-        _ = LoadDataAsync();
-        
-        _gitService = gitService;
-        GitPanel = new GitPanelViewModel(
-            project.Id, gitService, gitCommitRepo, artifactRepo);
-        CenterContent = null;
+        _versions = new GitPanelViewModel(project.Id, gitService, gitCommitRepo);
+        _ = LoadArtifactsAsync();
     }
 
-    private async Task LoadDataAsync()
+    private async Task LoadArtifactsAsync()
     {
-        var artifacts = await _artifactRepo.GetByProjectIdAsync(_project.Id);
-        Artifacts = new ObservableCollection<Artifact>(artifacts);
-        var commits = await _gitCommitRepo.GetAllAsync(); // потом отфильтруй по проекту
-        Commits = new ObservableCollection<GitCommit>(commits);
-        
+        foreach (var item in await _artifacts.GetByProjectIdAsync(_project.Id))
+            Artifacts.Add(item);
+    }
+
+    public bool CanLeaveEditor()
+    {
+        if (CenterContent is not TextEditorViewModel { IsDirty: true } editor) return true;
+        editor.CloseFileCommand.Execute(null);
+        return false;
+    }
+
+    private void OpenSection(ViewModelBase? page)
+    {
+        SelectedArtifact = null;
+        Status = "";
+        CenterContent = page;
     }
 
     [RelayCommand]
-    private async Task SaveProject()
+    private void GoHome()
     {
-        _project.Name = ProjectName;
-        _project.UpdatedAt = DateTime.UtcNow;
-        await _main.ProjectRepo.UpdateAsync(_project);
-        // Здесь же создавай GitCommit-снимок
-    }
-    
-    [RelayCommand]
-    private void ShowTemplates()
-    {
-        CenterContent = new TemplatesPageViewModel(_main);
-        // Если хочешь отдельную страницу вместо CenterContent:
-        // _main.CurrentPage = new TemplatesPageViewModel(_main);
+        if (CanLeaveEditor()) OpenSection(null);
     }
 
     [RelayCommand]
     private void GoBack()
     {
-        _main.CurrentPage = new HomePageViewModel(_main);
+        if (CanLeaveEditor()) _main.CurrentPage = new HomePageViewModel(_main);
     }
 
-    [ObservableProperty] private bool _isRenamingProject;
-    [ObservableProperty] private string _newProjectName = "";
+    [RelayCommand]
+    private void ShowTemplates()
+    {
+        if (CanLeaveEditor()) OpenSection(new TemplatesPageViewModel(_main));
+    }
+
+    [RelayCommand]
+    private void ShowTasks()
+    {
+        if (CanLeaveEditor()) OpenSection(new TaskPageViewModel(_project.Id, _main.TaskRepo, _main));
+    }
+
+    [RelayCommand]
+    private async Task ShowGitPanel()
+    {
+        if (Owner is not { } owner || !CanLeaveEditor()) return;
+        await _versions.RefreshAsync();
+        await new GitPanelWindow { DataContext = _versions }.ShowDialog(owner);
+    }
+
+    [RelayCommand]
+    private async Task ShowExecution()
+    {
+        if (Owner is not { } owner || !CanLeaveEditor()) return;
+        var execution = new ExecutionViewModel(Artifacts, _project.LocalPath, _main.ExecutionLogRepo);
+        await new ExecutionWindow { DataContext = execution }.ShowDialog(owner);
+    }
 
     [RelayCommand]
     private void RenameProject()
@@ -92,112 +116,94 @@ public partial class ProjectPageViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void CancelRename()
-    {
-        IsRenamingProject = false;
-    }
+    private void CancelRename() => IsRenamingProject = false;
 
     [RelayCommand]
     private async Task ConfirmRename()
     {
-        if (!string.IsNullOrWhiteSpace(NewProjectName))
+        if (string.IsNullOrWhiteSpace(NewProjectName))
         {
-            ProjectName = NewProjectName;
-            _project.Name = NewProjectName;
-            _project.UpdatedAt = DateTime.UtcNow;
-            await _main.ProjectRepo.UpdateAsync(_project);
+            Status = "Введите название проекта.";
+            return;
         }
-
+        _project.Name = NewProjectName.Trim();
+        _project.UpdatedAt = DateTime.UtcNow;
+        await _main.ProjectRepo.UpdateAsync(_project);
+        ProjectName = _project.Name;
         IsRenamingProject = false;
+        Status = "";
     }
 
-    [ObservableProperty] private Artifact? _selectedArtifact;
-
-    [ObservableProperty] private bool _isCommitsPanelVisible;
-
-    [RelayCommand]
-    private void ShowTasks()
-    {
-        CenterContent = new TaskPageViewModel(_project.Id, _main.TaskRepo, _main);
-    }
-    
-    [RelayCommand]
-    private void ShowGitPanel()
-    {
-        var window = new GitPanelWindow
-        {
-            DataContext = GitPanel
-        };
-        // Получаем главное окно как owner
-        if (Avalonia.Application.Current?.ApplicationLifetime 
-            is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
-        {
-            window.ShowDialog(desktop.MainWindow!);
-        }
-    }
-    
-    [RelayCommand]
-    private void GoHome()
-    {
-        CenterContent = null;
-    }
-    
     [RelayCommand]
     private async Task AddArtifactFromFile()
     {
-        if (Avalonia.Application.Current?.ApplicationLifetime 
-            is not Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
-            return;
-
-        var files = await desktop.MainWindow!.StorageProvider.OpenFilePickerAsync(
-            new FilePickerOpenOptions
-            {
-                AllowMultiple = true,
-                Title = "Выберите файлы артефактов"
-            });
-
+        if (Owner is not { } owner) return;
+        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            AllowMultiple = true, Title = "Добавить локальные файлы"
+        });
+        int added = 0;
         foreach (var file in files)
         {
+            var path = file.TryGetLocalPath();
+            if (path == null || Artifacts.Any(a => Path.Combine(_project.LocalPath, a.RelativePath) == path)) continue;
             var artifact = new Artifact
             {
-                ProjectId = _project.Id,
-                Title = file.Name,
-                RelativePath = file.Path.LocalPath,
-                Context = "",
-                Type = ArtifactType.Article
+                ProjectId = _project.Id, RelativePath = path, Title = file.Name, Context = "",
+                Type = Path.GetExtension(path).ToLowerInvariant() switch
+                {
+                    ".py" => ArtifactType.Code,
+                    ".md" or ".markdown" or ".tex" => ArtifactType.Article,
+                    ".txt" => ArtifactType.Note,
+                    _ => ArtifactType.Dataset
+                }
             };
-            await _artifactRepo.AddAsync(artifact);
+            await _artifacts.AddAsync(artifact);
             Artifacts.Add(artifact);
+            added++;
+        }
+        if (files.Count > 0) Status = $"Добавлено файлов: {added}.";
+    }
+
+    [RelayCommand]
+    private void SelectArtifact(Artifact artifact)
+    {
+        if (!CanLeaveEditor()) return;
+        OpenSection(null);
+        SelectedArtifact = artifact;
+        var path = Path.Combine(_project.LocalPath, artifact.RelativePath);
+        if (!File.Exists(path))
+        {
+            Status = $"Файл недоступен: {path}. Верните его по этому пути и откройте снова.";
+            return;
+        }
+        switch (Path.GetExtension(path).ToLowerInvariant())
+        {
+            case ".md": case ".markdown": case ".tex": case ".txt": case ".py":
+                try { CenterContent = new TextEditorViewModel(path, () => OpenSection(null)); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+                {
+                    Status = $"Не удалось открыть текст: {ex.Message}";
+                }
+                break;
+            default:
+                Status = $"Файл данных: {path}";
+                break;
         }
     }
+
     [RelayCommand]
     private async Task DeleteArtifact(Artifact artifact)
     {
-        await _artifactRepo.DeleteAsync(artifact);
-        Artifacts.Remove(artifact);
-    }
-
-    [RelayCommand]
-    private void SelectArtifact(int id)
-    {
-        Debug.WriteLine("Works ID: " + id);
-
-        SelectedArtifact = Artifacts.FirstOrDefault(Artifact => Artifact.Id == id);
-
-        //To-do: сделать нормальную обработку для типа, пока только открывать редактор при открытии статьи
-        if(SelectedArtifact != null && SelectedArtifact.Type == ArtifactType.Article)
+        if (SelectedArtifact == artifact && !CanLeaveEditor()) return;
+        if (await _main.ArtifactDependencyRepo.HasLinksAsync(artifact.Id))
         {
-            ShowTextEditor(SelectedArtifact.RelativePath);
+            Status = "Файл участвует в связях проекта. Удаление записи заблокировано.";
+            return;
         }
-    }
-
-    // private void ShowTextEditor(string relativePath)
-    // {
-    //     CenterContent = new TextEditorViewModel(relativePath);
-    // }
-    private void ShowTextEditor(string relativePath)
-    {
-        CenterContent = new TextEditorViewModel(relativePath, 
-            onClose: () => CenterContent = null);
+        await _artifacts.DeleteAsync(artifact);
+        Artifacts.Remove(artifact);
+        if (SelectedArtifact == artifact) OpenSection(null);
+        Status = $"«{artifact.Title}» убран из проекта. Файл остался на диске.";
     }
 }

@@ -18,14 +18,14 @@ public partial class TemplatesPageViewModel : ViewModelBase
 
     public ObservableCollection<ArticleTemplate> AllTemplates { get; } = new(new[]
     {
-        new ArticleTemplate { Id=1, Title="ГОСТ Р 7.0.11-2011", Description="Диссертации и авторефераты", Format="blank", Icon="📘", Examples=["Диссертация","Автореферат"] },
-        new ArticleTemplate { Id=2, Title="ГОСТ 7.32-2017",     Description="Отчёт о НИР",              Format="blank", Icon="📊", Examples=["НИР","Технический отчёт"] },
-        new ArticleTemplate { Id=3, Title="APA 7th Edition",    Description="Психология, соц.науки",     Format="scientific", Icon="🧪", Examples=["Research Paper","Journal Article"] },
-        new ArticleTemplate { Id=4, Title="IEEE Conference",    Description="Технические конференции",  Format="scientific", Icon="⚙️", Examples=["Conference Proceedings"] },
-        new ArticleTemplate { Id=5, Title="Vancouver Style",    Description="Медицина и биология",      Format="scientific", Icon="🧬", Examples=["Medical Journal","Case Study"] },
-        new ArticleTemplate { Id=6, Title="MLA 9th Edition",    Description="Гуманитарные науки",       Format="academic",   Icon="📖", Examples=["Essay","Literature Review"] },
-        new ArticleTemplate { Id=7, Title="Harvard Style",      Description="Университетские работы",   Format="academic",   Icon="🎓", Examples=["Bachelor Thesis","Master Thesis"] },
-        new ArticleTemplate { Id=8, Title="Chicago Style",      Description="История и социология",     Format="academic",   Icon="📜", Examples=["Book Chapter","Historical Paper"] },
+        new ArticleTemplate { Id=1, Title="ГОСТ Р 7.0.11-2011", Description="Диссертации и авторефераты", Format="blank", Examples=["Диссертация","Автореферат"] },
+        new ArticleTemplate { Id=2, Title="ГОСТ 7.32-2017",     Description="Отчёт о НИР",              Format="blank", Examples=["НИР","Технический отчёт"] },
+        new ArticleTemplate { Id=3, Title="APA 7th Edition",    Description="Психология, соц.науки",     Format="scientific", Examples=["Research Paper","Journal Article"] },
+        new ArticleTemplate { Id=4, Title="IEEE Conference",    Description="Технические конференции",  Format="scientific", Examples=["Conference Proceedings"] },
+        new ArticleTemplate { Id=5, Title="Vancouver Style",    Description="Медицина и биология",      Format="scientific", Examples=["Medical Journal","Case Study"] },
+        new ArticleTemplate { Id=6, Title="MLA 9th Edition",    Description="Гуманитарные науки",       Format="academic",   Examples=["Essay","Literature Review"] },
+        new ArticleTemplate { Id=7, Title="Harvard Style",      Description="Университетские работы",   Format="academic",   Examples=["Bachelor Thesis","Master Thesis"] },
+        new ArticleTemplate { Id=8, Title="Chicago Style",      Description="История и социология",     Format="academic",   Examples=["Book Chapter","Historical Paper"] },
     });
 
     public IEnumerable<ArticleTemplate> FilteredTemplates => AllTemplates
@@ -36,10 +36,18 @@ public partial class TemplatesPageViewModel : ViewModelBase
 
     public TemplatesPageViewModel(MainWindowViewModel main) => _main = main;
 
-    [RelayCommand] private void SetFilter(string filter) { ActiveFilter = filter; OnPropertyChanged(nameof(FilteredTemplates)); }
-    [RelayCommand] private void SelectTemplate(ArticleTemplate t) => SelectedTemplate = t;
-    [RelayCommand] private void ApplyTemplate(ArticleTemplate t) { /* TODO: применить к проекту */ }
-    [RelayCommand] private void GoBack() => _main.CurrentPage = _main.LastProjectPage!;
+    public bool IsEmpty => !FilteredTemplates.Any();
 
-    partial void OnSearchTermChanged(string _) => OnPropertyChanged(nameof(FilteredTemplates));
+    [RelayCommand] private void SetFilter(string filter) => ActiveFilter = filter;
+    [RelayCommand] private void GoBack() => _main.LastProjectPage?.GoHomeCommand.Execute(null);
+
+    partial void OnSearchTermChanged(string value) => UpdateResults();
+    partial void OnActiveFilterChanged(string value) => UpdateResults();
+
+    private void UpdateResults()
+    {
+        if (SelectedTemplate != null && !FilteredTemplates.Contains(SelectedTemplate)) SelectedTemplate = null;
+        OnPropertyChanged(nameof(FilteredTemplates));
+        OnPropertyChanged(nameof(IsEmpty));
+    }
 }

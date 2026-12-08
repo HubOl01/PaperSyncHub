@@ -6,6 +6,12 @@ public class ArticleTemplate
     public string Title { get; set; } = "";
     public string Description { get; set; } = "";
     public string Format { get; set; } = ""; // "blank", "scientific", "academic"
-    public string Icon { get; set; } = "";
+    public string CategoryName => Format switch
+    {
+        "blank" => "ГОСТ",
+        "scientific" => "Научные статьи",
+        "academic" => "Академические",
+        _ => Format
+    };
     public string[] Examples { get; set; } = [];
 }

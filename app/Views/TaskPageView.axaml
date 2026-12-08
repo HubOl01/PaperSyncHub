@@ -1,177 +1,65 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="clr-namespace:app.ViewModels"
-             xmlns:models="clr-namespace:app.Models"
-             x:Class="app.Views.TaskPageView"
-             x:DataType="vm:TaskPageViewModel">
-    <Grid ColumnDefinitions="*,Auto">
-
-        <!-- Левая панель: список задач -->
-        <ScrollViewer Grid.Column="0" Padding="16">
-           
-            <StackPanel Spacing="12">
-                <StackPanel Orientation="Vertical" Spacing="10">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="Задачи:" FontSize="22" FontWeight="Bold"
-                                   Foreground="#4F46E5" VerticalAlignment="Center"/>
-                        <Button Grid.Column="1" Classes="icons" Command="{Binding OpenNewTaskCommand}"
-                                ToolTip.Tip="Новая задача">
-                            <Svg Path="/Assets/add_plus.svg" Height="28" Width="28"/>
-                        </Button>
-                    </Grid>
-
-                    <!-- Заголовки колонок. Padding="12,0" выравнивает их с содержимым карточек -->
-                    <Border Padding="12,0">
-                        <Grid ColumnDefinitions="*,150,*,100">
-                            <TextBlock Grid.Column="0" Text="Название задачи" FontSize="16" FontWeight="Bold"
-                                       Foreground="Gray" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="1" Text="Приоритет" FontSize="16" FontWeight="Bold"
-                                       Foreground="Gray" VerticalAlignment="Center" TextAlignment="Center"/>
-                            <TextBlock Grid.Column="2" Text="Статус" FontSize="16" FontWeight="Bold"
-                                       Foreground="Gray" VerticalAlignment="Center" TextAlignment="Right"/>
-                        </Grid>
-                    </Border>
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:app.ViewModels" xmlns:models="using:app.Models"
+             x:Class="app.Views.TaskPageView" x:DataType="vm:TaskPageViewModel">
+    <UserControl.Resources>
+        <DataTemplate x:Key="TaskRow" x:DataType="models:TaskItem">
+            <Border Classes="surface" Padding="10,7" Margin="0,0,0,5">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+                    <StackPanel VerticalAlignment="Center" Spacing="3">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Classes="caption" Text="{Binding Priority, Converter={StaticResource PriorityConverter}, StringFormat='Приоритет · {0}'}"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" ToolTip.Tip="Изменить статус" CommandParameter="{Binding}"
+                            Command="{Binding $parent[ItemsControl].((vm:TaskPageViewModel)DataContext).CycleStatusCommand}"
+                            Content="{Binding Status, Converter={StaticResource StatusConverter}}"/>
+                    <Button Grid.Column="2" Classes="icons" ToolTip.Tip="Редактировать задачу" AutomationProperties.Name="Редактировать задачу"
+                            Command="{Binding $parent[ItemsControl].((vm:TaskPageViewModel)DataContext).EditTaskCommand}" CommandParameter="{Binding}">
+                        <Svg Path="/Assets/edit.svg" Height="14" Width="14"/>
+                    </Button>
+                    <Button Grid.Column="3" Classes="icons" ToolTip.Tip="Удалить задачу" AutomationProperties.Name="Удалить задачу"
+                            Command="{Binding $parent[ItemsControl].((vm:TaskPageViewModel)DataContext).DeleteTaskCommand}" CommandParameter="{Binding}">
+                        <Svg Path="/Assets/delete.svg" Height="14" Width="14"/>
+                    </Button>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid Margin="18,14">
+        <Grid RowDefinitions="Auto,*" RowSpacing="16" IsVisible="{Binding !IsEditorVisible}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="Задачи" Classes="title" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Classes="primary" Content="Новая задача" Command="{Binding OpenNewTaskCommand}"/>
+            </Grid>
+            <ScrollViewer Grid.Row="1">
+                <StackPanel Spacing="8">
+                    <TextBlock Classes="section" Text="Активные"/>
+                    <TextBlock Classes="caption" IsVisible="{Binding !ActiveTasks.Count}" Text="Активных задач пока нет."/>
+                    <ItemsControl ItemsSource="{Binding ActiveTasks}" ItemTemplate="{StaticResource TaskRow}"/>
+                    <TextBlock Classes="section" Text="Завершённые" Margin="0,8,0,0"/>
+                    <TextBlock Classes="caption" IsVisible="{Binding !DoneTasks.Count}" Text="Завершённых задач пока нет."/>
+                    <ItemsControl ItemsSource="{Binding DoneTasks}" ItemTemplate="{StaticResource TaskRow}"/>
                 </StackPanel>
-                
-                <!-- Активные задачи -->
-                <ItemsControl ItemsSource="{Binding ActiveTasks}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="models:TaskItem">
-                            <Border Background="White" CornerRadius="20"
-                                    BoxShadow="0 2 6 0 #1A000000" Margin="0,0,0,6" Padding="12,8">
-                                <Grid ColumnDefinitions="*,150,*,100">
-                                    <TextBlock Grid.Column="0" Text="{Binding Title}"
-                                               FontWeight="SemiBold" VerticalAlignment="Center" FontSize="15"/>
-                                    
-                                    <!-- Приоритет -->
-                                    <TextBlock Grid.Column="1" VerticalAlignment="Center"
-                                               Text="{Binding Priority, Converter={StaticResource PriorityConverter}}"
-                                               Foreground="{Binding Priority, Converter={StaticResource PriorityColorConverter}}"
-                                               FontWeight="Bold"
-                                               FontSize="15"
-                                               TextAlignment="Center"/>
-                                    
-                                    <!-- Статус — кликабельный -->
-                                    <Button Grid.Column="2" Classes="transparent"
-                                            Command="{Binding $parent[ItemsControl].((vm:TaskPageViewModel)DataContext).CycleStatusCommand}"
-                                            CommandParameter="{Binding}"
-                                            HorizontalAlignment="Stretch"
-                                            HorizontalContentAlignment="Right">
-                                        <TextBlock Text="{Binding Status, Converter={StaticResource StatusConverter}}" 
-                                                   Foreground="{Binding Status, Converter={StaticResource StatusColorConverter}}"
-                                                   FontSize="15" FontWeight="Bold" TextAlignment="Right"/>
-                                    </Button>
-                                    
-                                    <!-- Редактировать -->
-                                    <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right">
-                                        <Button Classes="icons"
-                                                Command="{Binding $parent[ItemsControl].((vm:TaskPageViewModel)DataContext).EditTaskCommand}"
-                                                CommandParameter="{Binding}">
-                                            <Svg Path="/Assets/edit.svg" Height="18" Width="18"/>
-                                        </Button>
-                                        <Button Classes="icons"
-                                                Command="{Binding $parent[ItemsControl].((vm:TaskPageViewModel)DataContext).DeleteTaskCommand}"
-                                                CommandParameter="{Binding}">
-                                            <Svg Path="/Assets/delete.svg" Height="18" Width="18"/>
-                                        </Button>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <!-- Завершённые -->
-                <StackPanel Orientation="Vertical" Spacing="5" VerticalAlignment="Stretch" HorizontalAlignment="Left">
-                    <TextBlock Text="Завершённые:" FontWeight="Bold" Margin="0,20,0,0" FontSize="16" />
-                    <Border Width="200" Height="3" Padding="0" Margin="0 0 0 4" 
-                            Background="{DynamicResource SecondBackground}" CornerRadius="10"/>
+            </ScrollViewer>
+        </Grid>
+        <ScrollViewer IsVisible="{Binding IsEditorVisible}">
+            <StackPanel Spacing="8" MaxWidth="560" HorizontalAlignment="Stretch">
+                <TextBlock Classes="title" Text="{Binding EditorTitle}" Margin="0,0,0,6"/>
+                <TextBlock Classes="caption" Text="Название"/>
+                <TextBox AutomationProperties.Name="Название задачи" Text="{Binding TaskTitle}"/>
+                <TextBlock Classes="caption" Text="Описание"/>
+                <TextBox AutomationProperties.Name="Описание задачи" Text="{Binding TaskDescription}" Height="72" AcceptsReturn="True" TextWrapping="Wrap"/>
+                <TextBlock Classes="caption" Text="Приоритет"/>
+                <ComboBox ItemsSource="{Binding PriorityOptions}" SelectedItem="{Binding TaskPriorityString}"/>
+                <TextBlock Classes="caption" Text="Дедлайн"/>
+                <WrapPanel>
+                    <CalendarDatePicker SelectedDate="{Binding TaskDueDate}" Margin="0,0,8,6"/>
+                    <TimePicker SelectedTime="{Binding TaskDueTime}"/>
+                </WrapPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
+                    <Button Classes="primary" Content="{Binding SaveButtonText}" Command="{Binding SaveTaskCommand}"/>
+                    <Button Content="Отмена" Command="{Binding CancelEditCommand}"/>
                 </StackPanel>
-                
-                <ItemsControl ItemsSource="{Binding DoneTasks}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="models:TaskItem">
-                            <Border Background="White" CornerRadius="20"
-                                    BoxShadow="0 2 6 0 #1A000000" Margin="0,0,0,6" Padding="12,8">
-                                <Grid ColumnDefinitions="*,150,*,100">
-                                    <TextBlock Grid.Column="0" Text="{Binding Title}"
-                                               FontWeight="SemiBold" VerticalAlignment="Center" FontSize="15"/>
-                                    
-                                    <TextBlock Grid.Column="1" VerticalAlignment="Center"
-                                               Text="{Binding Priority, Converter={StaticResource PriorityConverter}}"
-                                               Foreground="{Binding Priority, Converter={StaticResource PriorityColorConverter}}"
-                                               FontWeight="Bold"
-                                               FontSize="15"
-                                               TextAlignment="Center"/>
-                                    
-                                    <Button Grid.Column="2" Classes="transparent"
-                                            Command="{Binding $parent[ItemsControl].((vm:TaskPageViewModel)DataContext).CycleStatusCommand}"
-                                            CommandParameter="{Binding}"
-                                            HorizontalAlignment="Stretch"
-                                            HorizontalContentAlignment="Right">
-                                        <TextBlock Text="{Binding Status, Converter={StaticResource StatusConverter}}" 
-                                                   Foreground="{Binding Status, Converter={StaticResource StatusColorConverter}}"
-                                                   FontSize="15" FontWeight="Bold" TextAlignment="Right"/>
-                                    </Button>
-                                    
-                                    <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right">
-                                        <Button Classes="icons"
-                                                Command="{Binding $parent[ItemsControl].((vm:TaskPageViewModel)DataContext).EditTaskCommand}"
-                                                CommandParameter="{Binding}">
-                                            <Svg Path="/Assets/edit.svg" Height="18" Width="18"/>
-                                        </Button>
-                                        <Button Classes="icons"
-                                                Command="{Binding $parent[ItemsControl].((vm:TaskPageViewModel)DataContext).DeleteTaskCommand}"
-                                                CommandParameter="{Binding}">
-                                            <Svg Path="/Assets/delete.svg" Height="18" Width="18"/>
-                                        </Button>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
             </StackPanel>
         </ScrollViewer>
-        
-        <!-- Правая панель: редактор -->
-        <Border Grid.Column="1" IsVisible="{Binding IsEditorVisible}" Background="White" 
-                MinHeight="200" MinWidth="200" Padding="20" CornerRadius="10 0 0 10" 
-                BoxShadow="0 4 12 0 #1A000000" Margin="0 0 0 10">
-            <StackPanel Spacing="14">
-                <TextBlock Text="{Binding EditorTitle}"
-                           FontSize="20" FontWeight="Bold" Foreground="#4F46E5"/>
-                <TextBox Watermark="Название задачи" Text="{Binding TaskTitle}"/>
-                <TextBox Watermark="Описание задачи" Text="{Binding TaskDescription}"
-                         Height="80" AcceptsReturn="True" TextWrapping="Wrap"/>
-
-                <Grid ColumnDefinitions="Auto,*">
-                    <TextBlock Grid.Column="0" Text="Приоритет задачи:"
-                               VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <ComboBox Grid.Column="1"
-                              ItemsSource="{Binding PriorityOptions}"
-                              SelectedItem="{Binding TaskPriorityString}"
-                              Foreground="{Binding Converter={StaticResource PriorityStringToColorConverter}}"/>
-                </Grid>
-
-                <Grid ColumnDefinitions="Auto,*">
-                    <TextBlock Grid.Column="0" Text="Дедлайн:"
-                               VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <StackPanel Grid.Column="1" Orientation="Vertical" Spacing="8">
-                        <CalendarDatePicker MinWidth="242" SelectedDate="{Binding TaskDueDate}"/>
-                        <TimePicker SelectedTime="{Binding TaskDueTime}"/>
-                    </StackPanel>
-                </Grid>
-
-                <Button Content="{Binding SaveButtonText}" Command="{Binding SaveTaskCommand}"
-                        Background="#4F46E5" Foreground="White"
-                        FontSize="14"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
-                <Button Content="Отменить" Command="{Binding CancelEditCommand}"
-                        Classes="transparent"
-                        FontSize="14"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
-            </StackPanel>
-        </Border>
     </Grid>
 </UserControl>
