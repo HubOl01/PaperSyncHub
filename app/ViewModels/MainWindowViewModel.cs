@@ -40,7 +40,7 @@ public partial class MainWindowViewModel : ViewModelBase
     
     public void NavigateToProject(Project project)
     {
-        var gitService = new GitService(GitCommitRepo, ArtifactRepo);
+        var gitService = new GitService(GitCommitRepo, ArtifactRepo, ArtifactDependencyRepo);
         var vm = new ProjectPageViewModel(project, this, ArtifactRepo, GitCommitRepo, gitService);
         LastProjectPage = vm;
         CurrentPage = vm;

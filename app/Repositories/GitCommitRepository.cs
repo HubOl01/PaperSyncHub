@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Threading.Tasks;
+using System.Linq;
 using app.Models;
 using app.Services;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,10 @@ public class GitCommitRepository
     {
         return await _context.GitCommits.ToListAsync();
     }
+
+    public Task<List<GitCommit>> GetByProjectIdAsync(int projectId) =>
+        _context.GitCommits.Where(c => c.ProjectId == projectId)
+            .OrderByDescending(c => c.CreatedAt).ToListAsync();
 
     public async Task<GitCommit?> GetByHashAsync(string hash)
     {

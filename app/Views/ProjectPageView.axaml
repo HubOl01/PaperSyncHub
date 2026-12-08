@@ -1,137 +1,96 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:app="using:app"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:vm="clr-namespace:app.ViewModels"
-             xmlns:views="clr-namespace:app.Views"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="app.Views.ProjectPageView"
-             x:DataType="vm:ProjectPageViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:app.ViewModels" xmlns:models="using:app.Models" xmlns:views="using:app.Views"
+             x:Class="app.Views.ProjectPageView" x:DataType="vm:ProjectPageViewModel">
     <Grid RowDefinitions="Auto,*,Auto">
-        <!-- Топбар -->
-        <Border Background="White" MinWidth="20" BoxShadow="0 4 12 0 #1A000000" Margin="0 0 0 10">
-            
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
-            <Button Classes="transparent" Command="{Binding GoHomeCommand}">
-                <Svg Path="/Assets/logo_org.svg" Height="30" Margin="10 0 0 0 "/>
-            </Button>
-            <Panel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center">
-    
-                <!-- Режим просмотра: клик активирует редактирование -->
-                <Button Classes="transparent"
-                        Command="{Binding RenameProjectCommand}"
-                        IsVisible="{Binding !IsRenamingProject}">
-                    <TextBlock Text="{Binding ProjectName}" FontWeight="Medium" FontSize="18"/>
-                </Button>
-
-                <!-- Режим редактирования -->
-                <StackPanel Orientation="Horizontal" Spacing="6"
-                            IsVisible="{Binding IsRenamingProject}">
-                    <TextBox Text="{Binding NewProjectName}"
-                             FontSize="16"
-                             MinWidth="200"
-                             BorderThickness="0,0,0,2"
-                             BorderBrush="#4F46E5"
-                             Background="Transparent"/>
-                    <Button Classes="icons" Command="{Binding ConfirmRenameCommand}"
-                            ToolTip.Tip="Сохранить">
-                        <Svg Path="/Assets/save.svg" Height="20" Width="20"/>
+        <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="14,8">
+            <Grid ColumnDefinitions="Auto,1,*,Auto" ColumnSpacing="10">
+                <Button Classes="transparent" Command="{Binding GoBackCommand}" Content="← Главная"/>
+                <Border Grid.Column="1" Background="{StaticResource Line}" Margin="0,6"/>
+                <Panel Grid.Column="2">
+                    <Button Classes="transparent" Command="{Binding RenameProjectCommand}"
+                            IsVisible="{Binding !IsRenamingProject}" ToolTip.Tip="Переименовать проект">
+                        <TextBlock Classes="section" Foreground="{StaticResource Ink}" Text="{Binding ProjectName}" TextTrimming="CharacterEllipsis"/>
                     </Button>
-                    <Button Classes="icons" Command="{Binding CancelRenameCommand}"
-                            ToolTip.Tip="Отмена">
-                        <Svg Path="/Assets/close.svg" Height="20" Width="20"/>
-                    </Button>
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" IsVisible="{Binding IsRenamingProject}">
+                        <TextBox Text="{Binding NewProjectName}" PlaceholderText="Название проекта"/>
+                        <Button Grid.Column="1" Classes="primary" Content="Готово" Command="{Binding ConfirmRenameCommand}"/>
+                        <Button Grid.Column="2" Content="Отмена" Command="{Binding CancelRenameCommand}"/>
+                    </Grid>
+                </Panel>
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="3" IsVisible="{Binding !IsRenamingProject}">
+                    <Button Classes="transparent" Classes.selected="{Binding IsOverview}" Content="Обзор" Command="{Binding GoHomeCommand}"/>
+                    <Button Classes="transparent" Classes.selected="{Binding IsTemplates}" Content="Шаблоны" Command="{Binding ShowTemplatesCommand}"/>
+                    <Button Classes="transparent" Classes.selected="{Binding IsTasks}" Content="Задачи" Command="{Binding ShowTasksCommand}"/>
                 </StackPanel>
-            </Panel>
-            <!-- Иконки справа -->
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" Margin="12">
-                <Button Classes="icons" Command="{Binding ShowTemplatesCommand}">
-                    <Svg Path="/Assets/templates.svg" Height="30" Width="30"/>
-                </Button>
-                <Button Classes="icons" Command="{Binding ShowTasksCommand}">
-                    <Svg Path="/Assets/task.svg" Height="30" Width="30"/>
-                </Button>
-                <Button Classes="icons" Command="{Binding GoBackCommand}">
-                    <Svg Path="/Assets/exit.svg" Height="30" Width="30"/>
-                </Button>
-            </StackPanel>
-        </Grid>
+            </Grid>
         </Border>
-
-        <!-- Основное содержимое -->
-        <Grid Grid.Row="1" ColumnDefinitions="300,*">
-            <!-- Левая панель артефактов -->
-            <Border Background="White" MinHeight="200" MinWidth="200" CornerRadius=" 0 10 10 0" BoxShadow="0 4 12 0 #1A000000"  Margin="0 0 10 10">
-                <Grid RowDefinitions="Auto,*" Margin="10">
-                    <Border Grid.Row="0" Height="50" BorderThickness="0 0 0 1.3" BorderBrush="Black">
-                        <DockPanel LastChildFill="True"
-                                   VerticalAlignment="Center">
-        
-                            <Button DockPanel.Dock="Right" 
-                                    Classes="icons"
-                                    Command="{Binding AddArtifactFromFileCommand}"
-                                    VerticalAlignment="Center">
-                                <Svg Path="/Assets/add_doc.svg" Height="25" Width="25"/>
-                            </Button>
-        
-                            <TextBlock Text="Структура проекта:" 
-                                       FontWeight="Medium" 
-                                       FontSize="16" 
-                                       Margin="0,0,0,8"
-                                       VerticalAlignment="Center"
-                                       DockPanel.Dock="Left"/>
-                        </DockPanel>
-                    </Border>
-                    <ListBox Grid.Row="1" ItemsSource="{Binding Artifacts}"
-                             SelectedItem="{Binding SelectedArtifact}"
-                             SelectionChanged="ListBox_SelectionChanged">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Title}" Padding="8,6"
-                                           Cursor="Hand">
-                                    <TextBlock.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="Удалить"
-                                                      Command="{Binding $parent[ListBox].((vm:ProjectPageViewModel)DataContext).DeleteArtifactCommand}"
-                                                      CommandParameter="{Binding}"/>
-                                        </ContextMenu>
-                                    </TextBlock.ContextMenu>
-                                </TextBlock>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="164" MaxWidth="232"/>
+                <ColumnDefinition Width="3.8*"/>
+            </Grid.ColumnDefinitions>
+            <Border Background="#F4F4F9" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Padding="12,16">
+                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+                    <Grid ColumnDefinitions="*,Auto" Margin="4,0">
+                        <TextBlock Text="Файлы проекта" Classes="section"/>
+                        <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Artifacts.Count}" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Button Grid.Row="1" HorizontalAlignment="Stretch" Padding="6,5" Content="Добавить файлы…"
+                            Command="{Binding AddArtifactFromFileCommand}"/>
+                    <ScrollViewer Grid.Row="2">
+                        <StackPanel>
+                            <TextBlock Margin="4,2" Classes="caption" IsVisible="{Binding !Artifacts.Count}"
+                                       Text="В проекте пока нет файлов." TextWrapping="Wrap"/>
+                            <ItemsControl ItemsSource="{Binding Artifacts}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:Artifact">
+                                        <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+                                            <Border Background="{StaticResource AccentTint}" CornerRadius="6" Grid.ColumnSpan="2">
+                                                <Border.IsVisible>
+                                                    <MultiBinding Converter="{x:Static views:ProjectPageView.IsSelectedFile}">
+                                                        <Binding/>
+                                                        <Binding Path="$parent[ItemsControl].((vm:ProjectPageViewModel)DataContext).SelectedArtifact"/>
+                                                    </MultiBinding>
+                                                </Border.IsVisible>
+                                            </Border>
+                                            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="transparent"
+                                                    Command="{Binding $parent[ItemsControl].((vm:ProjectPageViewModel)DataContext).SelectArtifactCommand}"
+                                                    CommandParameter="{Binding}" ToolTip.Tip="{Binding RelativePath}">
+                                                <TextBlock Text="{Binding Title}" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis"/>
+                                            </Button>
+                                            <Button Grid.Column="1" Classes="icons" ToolTip.Tip="Убрать из проекта" AutomationProperties.Name="Убрать из проекта"
+                                                    Command="{Binding $parent[ItemsControl].((vm:ProjectPageViewModel)DataContext).DeleteArtifactCommand}"
+                                                    CommandParameter="{Binding}"><Svg Path="/Assets/delete.svg" Width="13" Height="13"/></Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
                 </Grid>
             </Border>
-           
-            <!-- Правая панель — редактор или планировщик, переключаются между собой -->
-            <ContentControl Grid.Column="1" Content="{Binding CenterContent}">
-                <ContentControl.DataTemplates>
-                    <DataTemplate DataType="{x:Type vm:TaskPageViewModel}">
-                        <views:TaskPageView/>
-                    </DataTemplate>
-                    <DataTemplate DataType="{x:Type vm:TextEditorViewModel}">
-                        <views:TextEditorView/>
-                    </DataTemplate>
-                </ContentControl.DataTemplates>
-            </ContentControl>
-        </Grid>
-        
-        <Border Grid.Row="2" Background="White" MinWidth="20" BoxShadow="0 4 12 4 #1A000000" Margin="0 10 0 0">
-        <StackPanel  Orientation="Horizontal" Spacing="8" Margin="8">
-            <!-- <Button Content="← Назад" Command="{Binding GoBackCommand}"/> -->
-            <Button Classes="icons" Command="{Binding ShowGitPanelCommand}"
-                    ToolTip.Tip="Синхронизировать изменения">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Svg Path="/Assets/git_sync.svg" Height="20" Width="20"/>
-                    <TextBlock Text="Синхронизировать изменения"
-                               FontWeight="Bold" Foreground="Black"
-                               FontSize="12"
-                               VerticalAlignment="Center"/>
+            <Panel Grid.Column="1" Background="White">
+                <StackPanel IsVisible="{Binding IsOverview}" MaxWidth="410" Margin="24"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+                    <Border Background="{StaticResource AccentTint}" CornerRadius="10" Padding="10" HorizontalAlignment="Center">
+                        <Svg Path="/Assets/folders.svg" Width="24" Height="24"/>
+                    </Border>
+                    <TextBlock Classes="title" Text="{Binding ProjectName}" TextAlignment="Center"/>
+                    <TextBlock Classes="caption" Text="Выберите файл слева или добавьте материал с диска."
+                               TextAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding SelectedArtifact.Title}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"
+                               IsVisible="{Binding SelectedArtifact, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                 </StackPanel>
-            </Button>
-        </StackPanel>
-            </Border>
-        
+                <ContentControl Content="{Binding CenterContent}"/>
+            </Panel>
+        </Grid>
+        <Border Grid.Row="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="12,5">
+            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                <Button Classes="transparent" Content="Вычисления" Command="{Binding ShowExecutionCommand}"/>
+                <Button Grid.Column="1" Classes="transparent" Content="История версий" Command="{Binding ShowGitPanelCommand}"/>
+                <TextBlock Grid.Column="2" Classes="caption" AutomationProperties.LiveSetting="Polite" Text="{Binding Status}"
+                           TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>

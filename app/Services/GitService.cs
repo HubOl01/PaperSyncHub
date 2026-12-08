@@ -14,14 +14,20 @@ public class GitService
     private readonly GitCommitRepository _commitRepo;
     private readonly ArtifactRepository _artifactRepo;
 
-    public GitService(GitCommitRepository commitRepo, ArtifactRepository artifactRepo)
+    private readonly ArtifactDependencyRepository _links;
+
+    public GitService(GitCommitRepository commitRepo, ArtifactRepository artifactRepo, ArtifactDependencyRepository links)
     {
         _commitRepo = commitRepo;
         _artifactRepo = artifactRepo;
+        _links = links;
     }
 
     public async Task<GitCommit> CreateCommitAsync(int projectId, string message, string authorName)
     {
+        if (await _links.HasOutdatedLinksAsync(projectId))
+            throw new InvalidOperationException("В проекте есть устаревшие связи. Проверьте зависимости перед созданием версии.");
+
         // Снимаем снапшот артефактов проекта
         var artifacts = await _artifactRepo.GetByProjectIdAsync(projectId);
         var snapshot = JsonSerializer.Serialize(artifacts.Select(a => new

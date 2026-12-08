@@ -25,6 +25,7 @@ public partial class HomePageViewModel : ViewModelBase
         var projects = await _main.ProjectRepo.GetAllAsync();
         foreach (var p in projects.OrderByDescending(p => p.CreatedAt))
             Projects.Add(p);
+        OnPropertyChanged(nameof(FirstProject));
     }
     [RelayCommand]
     private void OpenProject(Project project)

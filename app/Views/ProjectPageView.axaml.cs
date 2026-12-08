@@ -1,19 +1,15 @@
-﻿using app.ViewModels;
-using Avalonia;
+using System.Linq;
+using app.Models;
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
+using Avalonia.Data.Converters;
 
 namespace app.Views;
 
 public partial class ProjectPageView : UserControl
 {
-    public ProjectPageView()
-    {
-        InitializeComponent();
-    }
-    private void ListBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (DataContext is ProjectPageViewModel vm && vm.SelectedArtifact != null)
-            vm.SelectArtifactCommand.Execute(vm.SelectedArtifact.Id);
-    }
+    public static readonly IMultiValueConverter IsSelectedFile =
+        new FuncMultiValueConverter<object?, bool>(values =>
+            values.FirstOrDefault() is Artifact file && ReferenceEquals(file, values.LastOrDefault()));
+
+    public ProjectPageView() => InitializeComponent();
 }

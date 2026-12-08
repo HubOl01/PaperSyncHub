@@ -4,8 +4,7 @@
         x:Class="app.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="ОргСтатья"
-        Width="1000" Height="650"
-        Background="{DynamicResource PrimaryBackground}">
+        Width="1080" Height="680" MinWidth="660" MinHeight="460">
 
     <ContentControl Content="{Binding CurrentPage}"/>
 
