@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="350" viewBox="0 0 800 350">
+<rect width="800" height="350" rx="14" fill="#f5f6fc"/>
+<g font-family="sans-serif" font-size="14" fill="#394265">
+<text x="50" y="36" font-size="19" font-weight="bold">Средняя нагрузка, кВт</text>
+<text x="535" y="36">Полоса · от 5 до 95 %</text>
+<path d="M62 290H752" stroke="#d4daea"/>
+<text x="49" y="295" text-anchor="end">0</text>
+<path d="M62 235H752" stroke="#d4daea"/>
+<text x="49" y="240" text-anchor="end">20</text>
+<path d="M62 180H752" stroke="#d4daea"/>
+<text x="49" y="185" text-anchor="end">40</text>
+<path d="M62 125H752" stroke="#d4daea"/>
+<text x="49" y="130" text-anchor="end">60</text>
+<path d="M62 70H752" stroke="#d4daea"/>
+<text x="49" y="75" text-anchor="end">80</text>
+<text x="62" y="318" text-anchor="middle">00:00</text>
+<text x="152" y="318" text-anchor="middle">03:00</text>
+<text x="242" y="318" text-anchor="middle">06:00</text>
+<text x="332" y="318" text-anchor="middle">09:00</text>
+<text x="422" y="318" text-anchor="middle">12:00</text>
+<text x="512" y="318" text-anchor="middle">15:00</text>
+<text x="602" y="318" text-anchor="middle">18:00</text>
+<text x="692" y="318" text-anchor="middle">21:00</text>
+<polygon points="62,240.8 92,241.8 122,238.7 152,239.2 182,234.6 212,225.8 242,210.8 272,186.8 302,179.4 332,189.5 362,207.3 392,228.3 422,236.6 452,237.5 482,236.4 512,227.0 542,207.3 572,182.1 602,155.3 632,149.5 662,156.3 692,180.4 722,207.7 752,225.0 752,195.3 722,170.1 692,137.8 662,103.5 632,90.1 602,103.3 572,137.2 542,171.7 512,196.7 482,204.6 452,211.0 422,210.3 392,197.4 362,173.6 332,147.3 302,134.6 272,144.1 242,174.7 212,196.4 182,210.4 152,211.6 122,213.6 92,216.6 62,214.7" fill="#c6cef9"/>
+<polyline points="62,227.5 92,227.4 122,227.3 152,225.4 182,222.4 212,210.3 242,190.6 272,164.4 302,153.3 332,165.0 362,190.1 392,211.3 422,223.2 452,222.3 482,219.3 512,209.5 542,186.2 572,156.9 602,127.5 632,115.8 662,128.1 692,156.6 722,186.2 752,208.3" stroke="#5145cb" stroke-width="4" fill="none"/>
+</g></svg>

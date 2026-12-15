@@ -26,17 +26,48 @@
         </Border>
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MinWidth="164" MaxWidth="232"/>
-                <ColumnDefinition Width="3.8*"/>
+                <ColumnDefinition Width="*" MinWidth="176"/>
+                <ColumnDefinition Width="9"/>
+                <ColumnDefinition Width="3.8*" MinWidth="420"/>
             </Grid.ColumnDefinitions>
-            <Border Background="#F4F4F9" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Padding="12,16">
-                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+            <Border Background="#F4F4F9" Padding="12,16" ClipToBounds="True">
+                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
                     <Grid ColumnDefinitions="*,Auto" Margin="4,0">
                         <TextBlock Text="Файлы проекта" Classes="section"/>
                         <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Artifacts.Count}" VerticalAlignment="Center"/>
                     </Grid>
-                    <Button Grid.Row="1" HorizontalAlignment="Stretch" Padding="6,5" Content="Добавить файлы…"
-                            Command="{Binding AddArtifactFromFileCommand}"/>
+                    <StackPanel Grid.Row="1" Spacing="6">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="5">
+                            <Button Content="+ .md" ToolTip.Tip="Новый документ Markdown" HorizontalAlignment="Stretch"
+                                    Command="{Binding BeginFileCommand}" CommandParameter=".md"/>
+                            <Button Grid.Column="1" Content="+ .py" ToolTip.Tip="Новый скрипт Python" HorizontalAlignment="Stretch"
+                                    Command="{Binding BeginFileCommand}" CommandParameter=".py"/>
+                        </Grid>
+                        <StackPanel x:Name="FileForm" IsVisible="{Binding CreatingFile}" Spacing="5">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                <TextBox x:Name="NewFileName" PlaceholderText="Имя файла" Text="{Binding FileStem}" MinWidth="0">
+                                    <TextBox.KeyBindings>
+                                        <KeyBinding Gesture="Enter" Command="{Binding CreateFileCommand}"/>
+                                        <KeyBinding Gesture="Escape" Command="{Binding CancelFileCommand}"/>
+                                    </TextBox.KeyBindings>
+                                </TextBox>
+                                <TextBlock Grid.Column="1" Text="{Binding Extension}" VerticalAlignment="Center"/>
+                            </Grid>
+                            <Button Classes="transparent" HorizontalAlignment="Stretch" Padding="3,0"
+                                    ToolTip.Tip="{Binding NewFileFolder}" Command="{Binding ChooseFolderCommand}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="5">
+                                    <Svg Path="/Assets/folders.svg" Width="15" Height="15"/>
+                                    <TextBlock Grid.Column="1" Classes="caption" Text="{Binding NewFileFolder}" TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+                            </Button>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                <Button Content="Создать" Classes="primary" HorizontalAlignment="Stretch" Command="{Binding CreateFileCommand}"/>
+                                <Button Grid.Column="1" Content="×" ToolTip.Tip="Отменить" Command="{Binding CancelFileCommand}"/>
+                            </Grid>
+                        </StackPanel>
+                        <Button HorizontalAlignment="Stretch" Padding="6,5" Content="Добавить файлы…"
+                                Command="{Binding AddArtifactFromFileCommand}"/>
+                    </StackPanel>
                     <ScrollViewer Grid.Row="2">
                         <StackPanel>
                             <TextBlock Margin="4,2" Classes="caption" IsVisible="{Binding !Artifacts.Count}"
@@ -44,8 +75,8 @@
                             <ItemsControl ItemsSource="{Binding Artifacts}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="models:Artifact">
-                                        <Grid ColumnDefinitions="*,Auto" Margin="0,1">
-                                            <Border Background="{StaticResource AccentTint}" CornerRadius="6" Grid.ColumnSpan="2">
+                                        <Grid Margin="0,1">
+                                            <Border Background="{StaticResource AccentTint}" CornerRadius="6">
                                                 <Border.IsVisible>
                                                     <MultiBinding Converter="{x:Static views:ProjectPageView.IsSelectedFile}">
                                                         <Binding/>
@@ -53,14 +84,15 @@
                                                     </MultiBinding>
                                                 </Border.IsVisible>
                                             </Border>
-                                            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Classes="transparent"
+                                            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Classes="transparent"
                                                     Command="{Binding $parent[ItemsControl].((vm:ProjectPageViewModel)DataContext).SelectArtifactCommand}"
                                                     CommandParameter="{Binding}" ToolTip.Tip="{Binding RelativePath}">
-                                                <TextBlock Text="{Binding Title}" Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis"/>
+                                                <Grid ColumnDefinitions="18,*" ColumnSpacing="8">
+                                                    <Svg Width="17" Height="17" Path="{Binding Type, Converter={x:Static views:ProjectPageView.FileIcon}}"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center"
+                                                               Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis"/>
+                                                </Grid>
                                             </Button>
-                                            <Button Grid.Column="1" Classes="icons" ToolTip.Tip="Убрать из проекта" AutomationProperties.Name="Убрать из проекта"
-                                                    Command="{Binding $parent[ItemsControl].((vm:ProjectPageViewModel)DataContext).DeleteArtifactCommand}"
-                                                    CommandParameter="{Binding}"><Svg Path="/Assets/delete.svg" Width="13" Height="13"/></Button>
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -69,19 +101,30 @@
                     </ScrollViewer>
                 </Grid>
             </Border>
-            <Panel Grid.Column="1" Background="White">
+            <GridSplitter x:Name="SidebarSplitter" Grid.Column="1" Classes="divider vertical"
+                          ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                          AutomationProperties.Name="Ширина списка файлов"/>
+            <Panel Grid.Column="2" Background="White">
                 <StackPanel IsVisible="{Binding IsOverview}" MaxWidth="410" Margin="24"
                             HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
                     <Border Background="{StaticResource AccentTint}" CornerRadius="10" Padding="10" HorizontalAlignment="Center">
                         <Svg Path="/Assets/folders.svg" Width="24" Height="24"/>
                     </Border>
                     <TextBlock Classes="title" Text="{Binding ProjectName}" TextAlignment="Center"/>
-                    <TextBlock Classes="caption" Text="Выберите файл слева или добавьте материал с диска."
+                    <TextBlock Classes="caption" IsVisible="{Binding SelectedArtifact, Converter={x:Static ObjectConverters.IsNull}}"
+                               Text="Выберите файл слева или добавьте материал с диска."
                                TextAlignment="Center" TextWrapping="Wrap"/>
                     <TextBlock Text="{Binding SelectedArtifact.Title}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"
                                IsVisible="{Binding SelectedArtifact, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                    <Button HorizontalAlignment="Center" IsVisible="{Binding SelectedArtifact, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Command="{Binding DeleteArtifactCommand}" CommandParameter="{Binding $parent[Window]}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Svg Path="/Assets/delete.svg" Width="15" Height="15"/>
+                            <TextBlock Text="Удалить из проекта" Foreground="#BD2635"/>
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
-                <ContentControl Content="{Binding CenterContent}"/>
+                <ContentControl IsVisible="{Binding !IsOverview}" Content="{Binding CenterContent}"/>
             </Panel>
         </Grid>
         <Border Grid.Row="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="12,5">

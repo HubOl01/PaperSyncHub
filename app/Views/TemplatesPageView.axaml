@@ -1,83 +1,94 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:app.ViewModels" xmlns:models="using:app.Models"
              x:Class="app.Views.TemplatesPageView" x:DataType="vm:TemplatesPageViewModel">
-    <Grid Margin="18,14" RowDefinitions="Auto,Auto,*" RowSpacing="10">
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-            <TextBlock Classes="title" Text="Шаблоны" VerticalAlignment="Center"/>
-            <TextBox Grid.Column="1" PlaceholderText="Поиск шаблонов" AutomationProperties.Name="Поиск шаблонов"
-                     Text="{Binding SearchTerm}" MaxWidth="300" HorizontalAlignment="Stretch"/>
-            <Button Grid.Column="2" Classes="transparent" Command="{Binding GoBackCommand}" Content="← Назад"/>
-        </Grid>
-        <WrapPanel Grid.Row="1">
-            <WrapPanel.Styles><Style Selector="Button"><Setter Property="Margin" Value="0,0,4,4"/></Style></WrapPanel.Styles>
-            <Button Content="Все шаблоны" Classes="transparent" Classes.selected="{Binding ActiveFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=all}"
-                    Command="{Binding SetFilterCommand}" CommandParameter="all"/>
-            <Button Content="По ГОСТу" Classes="transparent" Classes.selected="{Binding ActiveFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=blank}"
-                    Command="{Binding SetFilterCommand}" CommandParameter="blank"/>
-            <Button Content="Научные статьи" Classes="transparent" Classes.selected="{Binding ActiveFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=scientific}"
-                    Command="{Binding SetFilterCommand}" CommandParameter="scientific"/>
-            <Button Content="Академические" Classes="transparent" Classes.selected="{Binding ActiveFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=academic}"
-                    Command="{Binding SetFilterCommand}" CommandParameter="academic"/>
-        </WrapPanel>
-        <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
-            <TextBlock Classes="caption" IsVisible="{Binding IsEmpty}" Text="Ничего не найдено. Измените запрос или категорию." TextWrapping="Wrap"/>
-            <ListBox ItemsSource="{Binding FilteredTemplates}" SelectedItem="{Binding SelectedTemplate}" IsVisible="{Binding !IsEmpty}"
-                     Background="Transparent" BorderThickness="0" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
-                <ListBox.Styles>
-                    <Style Selector="ListBoxItem">
-                        <Setter Property="Width" Value="177"/>
-                        <Setter Property="MinHeight" Value="114"/>
-                        <Setter Property="Margin" Value="0,0,8,8"/>
-                        <Setter Property="Padding" Value="12"/>
-                        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
-                        <Setter Property="BorderThickness" Value="1"/>
-                        <Setter Property="CornerRadius" Value="8"/>
-                        <Setter Property="Background" Value="#FAFAFC"/>
-                        <Setter Property="VerticalContentAlignment" Value="Top"/>
-                    </Style>
-                    <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
-                        <Setter Property="Background" Value="{StaticResource AccentTint}"/>
-                        <Setter Property="BorderBrush" Value="{StaticResource AccentInk}"/>
-                    </Style>
-                </ListBox.Styles>
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="models:ArticleTemplate">
-                        <StackPanel Spacing="4">
-                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
-                                <Svg Path="/Assets/templates_2.svg" Height="14" Width="14"/>
-                                <TextBlock Classes="caption" Text="{Binding CategoryName}"/>
+    <Grid Margin="18,14" RowDefinitions="*,Auto">
+        <Grid IsVisible="{Binding !Editing}" RowDefinitions="Auto,Auto,*" RowSpacing="10">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                <TextBlock Classes="title" Text="Шаблоны" Foreground="{StaticResource AccentInk}" VerticalAlignment="Center"/>
+                <TextBox Grid.Column="1" PlaceholderText="Поиск шаблонов" AutomationProperties.Name="Поиск шаблонов"
+                         Text="{Binding SearchTerm}" MaxWidth="300" HorizontalAlignment="Stretch"/>
+                <Button Grid.Column="2" Classes="icons" Padding="4" Command="{Binding NewTemplateCommand}" ToolTip.Tip="Новый шаблон" AutomationProperties.Name="Новый шаблон">
+                    <Svg Path="/Assets/add_plus.svg" Width="20" Height="20"/>
+                </Button>
+                <Button Grid.Column="3" Classes="transparent" Command="{Binding GoBackCommand}" Content="← Назад"/>
+            </Grid>
+            <WrapPanel Grid.Row="1">
+                <WrapPanel.Styles><Style Selector="Button"><Setter Property="Margin" Value="0,0,4,4"/></Style></WrapPanel.Styles>
+                <Button Content="Все шаблоны" Classes="transparent" Classes.selected="{Binding ActiveFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=all}"
+                        Command="{Binding SetFilterCommand}" CommandParameter="all"/>
+                <Button Content="По ГОСТу" Classes="transparent" Classes.selected="{Binding ActiveFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=blank}"
+                        Command="{Binding SetFilterCommand}" CommandParameter="blank"/>
+                <Button Content="Научные статьи" Classes="transparent" Classes.selected="{Binding ActiveFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=scientific}"
+                        Command="{Binding SetFilterCommand}" CommandParameter="scientific"/>
+                <Button Content="Академические" Classes="transparent" Classes.selected="{Binding ActiveFilter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=academic}"
+                        Command="{Binding SetFilterCommand}" CommandParameter="academic"/>
+            </WrapPanel>
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+                <TextBlock Classes="caption" IsVisible="{Binding IsEmpty}" Text="Ничего не найдено. Измените запрос или категорию." TextWrapping="Wrap"/>
+                <ListBox ItemsSource="{Binding FilteredTemplates}" SelectedItem="{Binding SelectedTemplate}" IsVisible="{Binding !IsEmpty}"
+                         Background="Transparent" BorderThickness="0" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem">
+                            <Setter Property="Width" Value="177"/>
+                            <Setter Property="MinHeight" Value="114"/>
+                            <Setter Property="Margin" Value="0,0,8,8"/>
+                            <Setter Property="Padding" Value="12"/>
+                            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+                            <Setter Property="BorderThickness" Value="1"/>
+                            <Setter Property="CornerRadius" Value="8"/>
+                            <Setter Property="Background" Value="White"/>
+                            <Setter Property="VerticalContentAlignment" Value="Top"/>
+                        </Style>
+                        <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+                            <Setter Property="Background" Value="{StaticResource AccentTint}"/>
+                            <Setter Property="BorderBrush" Value="{StaticResource AccentInk}"/>
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:ArticleTemplate">
+                            <StackPanel Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
+                                    <Svg Path="/Assets/templates_2.svg" Height="14" Width="14"/>
+                                    <TextBlock Classes="caption" Text="{Binding CategoryName}"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding Title}" Foreground="{StaticResource Ink}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Description}" Classes="caption" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <TextBlock Text="{Binding Title}" Foreground="{StaticResource Ink}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                            <TextBlock Text="{Binding Description}" Classes="caption" TextWrapping="Wrap"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <ScrollViewer Grid.Column="1" Width="202" Margin="8,0,0,0"
+                              IsVisible="{Binding SelectedTemplate, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <Border Classes="surface" Background="#F7F7FB" Padding="14" VerticalAlignment="Top">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="{Binding SelectedTemplate.Title}" Classes="section" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding SelectedTemplate.Description}" Classes="caption" TextWrapping="Wrap"/>
+                            <Button Content="Применить" Classes="primary" HorizontalAlignment="Stretch"
+                                    Command="{Binding ApplyCommand}" IsVisible="{Binding CanApply}"/>
+                            <Button Content="Редактировать" HorizontalAlignment="Stretch" Command="{Binding EditTemplateCommand}"/>
+                            <TextBlock Classes="caption" Text="Чтобы применить шаблон, откройте его из редактора Markdown." IsVisible="{Binding !CanApply}" TextWrapping="Wrap"/>
+                            <Border Classes="surface" Padding="10">
+                                <TextBlock Text="{Binding SelectedTemplate.Body}" TextWrapping="Wrap" FontSize="12"/>
+                            </Border>
                         </StackPanel>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-            <ScrollViewer Grid.Column="1" Width="202" Margin="8,0,0,0"
-                          IsVisible="{Binding SelectedTemplate, Converter={x:Static ObjectConverters.IsNotNull}}">
-                <Border Classes="surface" Background="#F7F7FB" Padding="14" VerticalAlignment="Top">
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="{Binding SelectedTemplate.Title}" Classes="section" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding SelectedTemplate.Description}" Classes="caption" TextWrapping="Wrap"/>
-                        <TextBlock Classes="caption" Text="Пример структуры"/>
-                        <Border Classes="surface" Padding="12">
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="Название работы" FontWeight="SemiBold"/>
-                                <TextBlock Text="Автор • Аффилиация" Classes="caption"/>
-                                <Border Height="1" Background="{StaticResource Line}" Margin="0,4"/>
-                                <TextBlock Text="Аннотация" FontWeight="SemiBold"/>
-                                <TextBlock Text="1. Введение"/>
-                                <TextBlock Text="2. Обзор литературы"/>
-                                <TextBlock Text="3. Методика"/>
-                                <TextBlock Text="4. Результаты"/>
-                                <TextBlock Text="5. Заключение"/>
-                                <TextBlock Text="Список литературы" Classes="caption"/>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </Border>
-            </ScrollViewer>
+                    </Border>
+                </ScrollViewer>
+            </Grid>
         </Grid>
+        <Grid RowDefinitions="Auto,*,Auto,Auto,Auto" IsVisible="{Binding Editing}" RowSpacing="10">
+            <TextBlock Classes="title" Text="Редактор шаблона" Foreground="{StaticResource AccentInk}"/>
+            <Border Grid.Row="1" Classes="surface" Padding="12">
+                <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                    <TextBox Text="{Binding DraftTitle}" PlaceholderText="Название шаблона" FontSize="18" FontWeight="SemiBold" BorderThickness="0"/>
+                    <TextBox x:Name="Body" Grid.Row="1" Text="{Binding DraftBody}" AcceptsReturn="True" TextWrapping="Wrap" BorderThickness="0"
+                             VerticalContentAlignment="Top" PlaceholderText="Основной текст в Markdown" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                </Grid>
+            </Border>
+            <TextBlock Grid.Row="2" Classes="caption" Text="Вставки Markdown — {{title}} для имени файла и {{content}} для текста документа." TextWrapping="Wrap"/>
+            <Button Grid.Row="3" Classes="primary" Content="Сохранить шаблон" ToolTip.Tip="Ctrl / ⌘ + S" HorizontalAlignment="Stretch" Command="{Binding SaveTemplateCommand}"/>
+            <Button Grid.Row="4" Content="Отменить" HorizontalAlignment="Stretch" Command="{Binding CancelEditCommand}"/>
+        </Grid>
+        <TextBlock Grid.Row="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
     </Grid>
 </UserControl>

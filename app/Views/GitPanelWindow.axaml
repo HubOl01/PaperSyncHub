@@ -5,7 +5,7 @@
         x:DataType="vm:GitPanelViewModel"
         xmlns:views="clr-namespace:app.Views"
         Title="История версий"
-        Width="500" Height="450" MinWidth="350" MinHeight="320"
+        Width="1020" Height="670" MinWidth="620" MinHeight="420"
         WindowStartupLocation="CenterOwner">
     <views:GitPanelView 
                         DataContext="{Binding}"/>

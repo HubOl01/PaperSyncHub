@@ -12,7 +12,10 @@ public class ExecutionLog
     public int ArtifactId { get; set; }
     public int DurationMs { get; set; }
     public int ExitCode { get; set; }
-    public string Output { get; set; }
+    public string Output { get; set; } = "";
+    public string? EvidenceJson { get; set; }
+    [NotMapped]
+    public string Summary => Services.RunEvidence.Read(EvidenceJson)?.Describe() ?? "Нет сведений о файлах запуска";
     public DateTime CreatedAt { get; set; }
     
     public Artifact? Artifact { get; set; }

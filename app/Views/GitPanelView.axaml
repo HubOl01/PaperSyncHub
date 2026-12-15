@@ -1,43 +1,127 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:app.ViewModels" xmlns:models="using:app.Models"
+             xmlns:vm="using:app.ViewModels" xmlns:svc="using:app.Services" xmlns:models="using:app.Models"
              x:Class="app.Views.GitPanelView" x:DataType="vm:GitPanelViewModel">
-    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10" Margin="18,14">
-        <Grid ColumnDefinitions="*,Auto">
+    <Grid IsEnabled="{Binding !Busy}" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10" Margin="18,14">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
             <TextBlock Text="История версий" Classes="title" VerticalAlignment="Center"/>
-            <Button Grid.Column="1" Classes="primary" Command="{Binding OpenCommitDialogCommand}"
-                    IsVisible="{Binding !IsCommitDialogVisible}" Content="Новая версия"/>
+            <Button Grid.Column="1" IsVisible="{Binding !IsCommitDialogVisible}" IsEnabled="{Binding HasSnapshots}"
+                    Command="{Binding ToggleComparisonCommand}">
+                <Panel>
+                    <TextBlock Text="Сравнить" IsVisible="{Binding !Comparing}"/>
+                    <TextBlock Text="К истории" IsVisible="{Binding Comparing}"/>
+                </Panel>
+            </Button>
+            <Button Grid.Column="2" IsEnabled="{Binding !Comparing}" Classes="primary" Command="{Binding OpenCommitDialogCommand}"
+                    IsVisible="{Binding !IsCommitDialogVisible}" Content="Создать снимок"/>
         </Grid>
         <Border Grid.Row="1" Classes="surface" Padding="14" IsVisible="{Binding IsCommitDialogVisible}">
-            <StackPanel Spacing="8">
-                <TextBlock Text="Описание изменений" Classes="section"/>
+            <StackPanel Spacing="8" IsEnabled="{Binding !Busy}">
+                <TextBlock Text="Файлы с диска, задачи, библиография, связи и журнал запусков" TextWrapping="Wrap" Classes="section"/>
+                <Border Background="#FFF0D7" CornerRadius="8" Padding="10,8"
+                        IsVisible="{Binding ResultWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Проверьте результаты перед сохранением" Foreground="#8F430B" FontWeight="SemiBold"/>
+                        <ScrollViewer MaxHeight="86">
+                            <TextBlock Text="{Binding ResultWarning}" TextWrapping="Wrap" Foreground="#8F430B"/>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
                 <TextBox PlaceholderText="Что изменилось в этой версии?" Text="{Binding CommitMessage}"
                          Height="64" AcceptsReturn="True" TextWrapping="Wrap"/>
-                <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding Status}" TextWrapping="Wrap"
-                           IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <Button Classes="primary" Content="Сохранить" Command="{Binding ConfirmCommitCommand}"/>
                     <Button Content="Отмена" Command="{Binding CancelCommitCommand}"/>
                 </StackPanel>
             </StackPanel>
         </Border>
-        <ScrollViewer Grid.Row="2">
+        <ScrollViewer Grid.Row="2" IsVisible="{Binding !Comparing}">
             <StackPanel>
-                <TextBlock IsVisible="{Binding !Commits.Count}" Classes="caption" Text="Версий пока нет. Нажмите «Новая версия»." TextWrapping="Wrap"/>
+                <TextBlock Classes="caption" Margin="2,0,2,10" IsVisible="{Binding HasSnapshots}" TextWrapping="Wrap"
+                           Text="«Поделиться» сохраняет выбранную версию в ZIP без остальных снимков. Проверьте содержимое файлов и журнала перед отправкой."/>
+                <TextBlock IsVisible="{Binding !Commits.Length}" Classes="caption" Text="Версий пока нет. Нажмите «Создать снимок»." TextWrapping="Wrap"/>
                 <ItemsControl ItemsSource="{Binding Commits}"><ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:GitCommit">
                         <Border Classes="surface" Padding="12,10" Margin="0,0,0,6">
-                            <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <Button Grid.Column="1" Content="Поделиться…" Click="Share" IsVisible="{Binding HasSnapshot}"
+                                        ToolTip.Tip="Экспортировать снимок в ZIP" VerticalAlignment="Center"/>
+                                <StackPanel Spacing="6">
                                 <TextBlock Text="{Binding Message}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                 <WrapPanel>
+                                    <TextBlock Text="Без снимка · " Classes="caption" IsVisible="{Binding !HasSnapshot}"/>
                                     <TextBlock Text="{Binding CommitHash}" Foreground="{StaticResource AccentInk}" FontSize="12"
                                                FontFamily="Menlo, Consolas, monospace" Margin="0,0,12,0"/>
                                     <TextBlock Text="{Binding CreatedAt, StringFormat='{}{0:dd.MM.yyyy HH:mm} UTC'}" Classes="caption"/>
                                 </WrapPanel>
-                            </StackPanel>
+                                </StackPanel>
+                            </Grid>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate></ItemsControl>
             </StackPanel>
         </ScrollViewer>
+        <Grid Grid.Row="2" RowDefinitions="Auto,*" RowSpacing="10" IsVisible="{Binding Comparing}">
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                <StackPanel Spacing="5">
+                    <TextBlock Text="От" Classes="caption"/>
+                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Sources}" SelectedItem="{Binding From}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="5">
+                    <TextBlock Text="До" Classes="caption"/>
+                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Targets}" SelectedItem="{Binding To}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="5">
+                    <TextBlock Text="Файл" Classes="caption"/>
+                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Files}" SelectedItem="{Binding File}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="svc:VersionFile"><TextBlock Text="{Binding DisplayName}" ToolTip.Tip="{Binding Key}"/></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </Grid>
+            <ListBox x:Name="Changes" Grid.Row="1" ItemsSource="{Binding Rows}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="0">
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem">
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="Margin" Value="0"/>
+                        <Setter Property="MinHeight" Value="22"/>
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    </Style>
+                    <Style Selector="ListBoxItem TextBlock">
+                        <Setter Property="FontFamily" Value="Menlo, Consolas, monospace"/>
+                        <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+                        <Setter Property="TextWrapping" Value="Wrap"/>
+                        <Setter Property="Margin" Value="4,2"/>
+                    </Style>
+                    <Style Selector="Grid.removed"><Setter Property="Background" Value="#FFE4E6"/></Style>
+                    <Style Selector="Grid.added"><Setter Property="Background" Value="#DCFCE7"/></Style>
+                </ListBox.Styles>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="svc:DiffRow">
+                        <Grid ColumnDefinitions="*,1,*">
+                            <Grid ColumnDefinitions="52,16,*" Classes.removed="{Binding Removed}">
+                                <TextBlock Text="{Binding BeforeNumber}" TextAlignment="Right" Opacity="0.55"/>
+                                <TextBlock Grid.Column="1" Text="−" IsVisible="{Binding Removed}"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Before}"/>
+                            </Grid>
+                            <Border Grid.Column="1" Background="{StaticResource Line}"/>
+                            <Grid Grid.Column="2" ColumnDefinitions="52,16,*" Classes.added="{Binding Added}">
+                                <TextBlock Text="{Binding AfterNumber}" TextAlignment="Right" Opacity="0.55"/>
+                                <TextBlock Grid.Column="1" Text="+" IsVisible="{Binding Added}"/>
+                                <TextBlock Grid.Column="2" Text="{Binding After}"/>
+                            </Grid>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
+            <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" IsVisible="{Binding Comparing}">
+                <Button Content="↑ Назад" ToolTip.Tip="Предыдущее изменение" Click="PreviousChange"/>
+                <Button Content="↓ Далее" ToolTip.Tip="Следующее изменение" Click="NextChange"/>
+            </StackPanel>
+        </Grid>
     </Grid>
 </UserControl>

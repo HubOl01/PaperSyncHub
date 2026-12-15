@@ -482,3 +482,8 @@ $RECYCLE.BIN/
 *.swp
 
 out/
+
+.papersynchub/
+
+tests/
+docs/

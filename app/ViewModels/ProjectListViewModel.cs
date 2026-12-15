@@ -2,6 +2,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using app.Models;
+using app.Views;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using CommunityToolkit.Mvvm.Input;
 using Task = System.Threading.Tasks.Task;
 
@@ -28,6 +31,13 @@ public partial class ProjectListViewModel : ViewModelBase
     [RelayCommand]
     private async Task DeleteProject(Project project)
     {
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
+            return;
+
+        var dialog = new RemoveProjectWindow { DataContext = project };
+        if (!await dialog.ShowDialog<bool>(owner))
+            return;
+
         await _main.ProjectRepo.DeleteAsync(project);
         Projects.Remove(project);
     }

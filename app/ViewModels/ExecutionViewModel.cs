@@ -17,6 +17,7 @@ public partial class ExecutionViewModel : ViewModelBase
     private readonly ExecutionLogRepository _logs;
     public IReadOnlyList<Artifact> Scripts { get; }
     public ObservableCollection<ExecutionLog> History { get; } = new();
+    [ObservableProperty] private RunInspector? _inspector;
     [ObservableProperty] private Artifact? _selectedScript;
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private bool _isRunning;
@@ -33,6 +34,8 @@ public partial class ExecutionViewModel : ViewModelBase
 
     partial void OnSelectedScriptChanged(Artifact? value)
     {
+        Inspector = value == null ? null : new RunInspector(Path.GetFullPath(Path.Combine(_root, value.RelativePath)), value.Id, _logs);
+        if (Inspector != null) _ = Inspector.Refresh();
         History.Clear();
         if (value != null) _ = LoadHistoryAsync(value);
         RunCommand.NotifyCanExecuteChanged();
@@ -53,6 +56,7 @@ public partial class ExecutionViewModel : ViewModelBase
     {
         var script = SelectedScript!;
         IsRunning = true;
+        if (Inspector != null) await Inspector.Running(true);
         Status = $"Выполняется {script.Title}…";
         try
         {
@@ -66,6 +70,10 @@ public partial class ExecutionViewModel : ViewModelBase
         {
             Status = $"Не удалось завершить операцию. {ex.Message}";
         }
-        finally { IsRunning = false; }
+        finally
+        {
+            if (Inspector != null) await Inspector.Running(false);
+            IsRunning = false;
+        }
     }
 }

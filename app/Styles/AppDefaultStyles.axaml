@@ -86,4 +86,28 @@
         <Setter Property="CornerRadius" Value="6"/>
         <Setter Property="MinHeight" Value="32"/>
     </Style>
+    <Style Selector="GridSplitter.divider">
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="VerticalAlignment" Value="Stretch"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}">
+                    <Border Name="Rule" Background="{StaticResource Line}"/>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="GridSplitter.divider.vertical /template/ Border#Rule">
+        <Setter Property="Width" Value="1"/>
+    </Style>
+    <Style Selector="GridSplitter.divider.horizontal /template/ Border#Rule">
+        <Setter Property="Height" Value="1"/>
+    </Style>
+    <Style Selector="GridSplitter.divider:pointerover, GridSplitter.divider:pressed">
+        <Setter Property="Background" Value="{StaticResource AccentTint}"/>
+    </Style>
+    <Style Selector="GridSplitter.divider:pointerover /template/ Border#Rule">
+        <Setter Property="Background" Value="{StaticResource AccentInk}"/>
+    </Style>
 </Styles>

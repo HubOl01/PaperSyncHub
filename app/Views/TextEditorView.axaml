@@ -2,48 +2,139 @@
              xmlns:vm="using:app.ViewModels" xmlns:local="using:app.Views"
              xmlns:edit="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
              xmlns:md="clr-namespace:Markdown.Avalonia;assembly=Markdown.Avalonia"
+             xmlns:mdsvg="clr-namespace:Markdown.Avalonia.Svg;assembly=Markdown.Avalonia.Svg"
              xmlns:ct="clr-namespace:ColorTextBlock.Avalonia;assembly=ColorTextBlock.Avalonia"
              x:Class="app.Views.TextEditorView" x:DataType="vm:TextEditorViewModel">
-    <Grid RowDefinitions="Auto,*,Auto">
-        <Grid ColumnDefinitions="*,Auto,Auto" Margin="18,12" ColumnSpacing="8">
-            <TextBlock Text="{Binding FileName}" Classes="section" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-            <Button Grid.Column="1" Classes="primary" Command="{Binding SaveFileCommand}" Content="Сохранить" IsEnabled="{Binding IsDirty}"/>
-            <Button Grid.Column="2" Command="{Binding CloseFileCommand}" Content="Закрыть"/>
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="F5" Command="{Binding RunCommand}"/>
+    </UserControl.KeyBindings>
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto" Margin="18,12" ColumnSpacing="5">
+            <Button Grid.Column="0" IsVisible="{Binding IsMarkdown}" Classes="icons" Padding="4" ToolTip.Tip="Библиография" AutomationProperties.Name="Библиография" Command="{Binding DemoCommand}" CommandParameter="Библиография">
+                <Svg Path="/Assets/bibliography.svg" Width="20" Height="20"/>
+            </Button>
+            <Button Grid.Column="1" IsVisible="{Binding IsMarkdown}" Classes="icons" Padding="4" ToolTip.Tip="Шаблоны" AutomationProperties.Name="Шаблоны" Click="OpenTemplates">
+                <Svg Path="/Assets/templates_2.svg" Width="20" Height="20"/>
+            </Button>
+            <Button Grid.Column="3" IsVisible="{Binding IsMarkdown}" Classes="icons" Padding="4" ToolTip.Tip="Антиплагиат" AutomationProperties.Name="Антиплагиат" Command="{Binding DemoCommand}" CommandParameter="Антиплагиат">
+                <Svg Path="/Assets/antiplagiat.svg" Width="20" Height="20"/>
+            </Button>
+            <Button Grid.Column="4" IsVisible="{Binding IsMarkdown}" Classes="icons" Padding="4" ToolTip.Tip="ИИ-помощник" AutomationProperties.Name="ИИ-помощник" Command="{Binding DemoCommand}" CommandParameter="ИИ-помощник">
+                <Svg Path="/Assets/ai.svg" Width="20" Height="20"/>
+            </Button>
+            <TextBlock Text="Python" IsVisible="{Binding IsPython}" VerticalAlignment="Center"
+                       FontWeight="SemiBold" Foreground="{StaticResource AccentInk}"/>
+            <StackPanel Grid.Column="3" Orientation="Horizontal" IsVisible="{Binding IsPython}">
+                <Button Classes="primary" Command="{Binding RunCommand}" IsVisible="{Binding !IsRunning}"
+                        ToolTip.Tip="Сохранить и запустить скрипт (F5)" Content="▶  Запустить"/>
+                <Button Command="{Binding RunCancelCommand}" IsVisible="{Binding IsRunning}"
+                        Foreground="#BD2635" Content="■  Остановить"/>
+            </StackPanel>
+            <Button Grid.Column="5" Classes="icons" Padding="4" ToolTip.Tip="Сохранить (Ctrl / ⌘ + S)" AutomationProperties.Name="Сохранить" Command="{Binding SaveFileCommand}" Margin="14,0,0,0">
+                <Svg Path="/Assets/save.svg" Width="20" Height="20"/>
+            </Button>
+            <Button Grid.Column="6" Classes="icons" Padding="4" ToolTip.Tip="Закрыть (Ctrl / ⌘ + W)" AutomationProperties.Name="Закрыть" Command="{Binding CloseFileCommand}">
+                <Svg Path="/Assets/close.svg" Width="20" Height="20"/>
+            </Button>
+            <Button Grid.Column="7" Classes="transparent" Width="30" Padding="5" Margin="8,0,0,0"
+                    AutomationProperties.Name="Удалить из проекта" ToolTip.Tip="Удалить из проекта…"
+                    IsVisible="{Binding $parent[local:ProjectPageView].((vm:ProjectPageViewModel)DataContext).SelectedArtifact, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+                    Command="{Binding $parent[local:ProjectPageView].((vm:ProjectPageViewModel)DataContext).DeleteArtifactCommand}"
+                    CommandParameter="{Binding $parent[Window]}">
+                <Svg Path="/Assets/delete.svg" Width="16" Height="16"/>
+            </Button>
+            <TextBlock Grid.Column="2" Margin="8,0" Text="{Binding FileName}" Classes="section" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         </Grid>
-        <UniformGrid x:Name="Panes" Grid.Row="1" Margin="18,0" Columns="2" ColumnSpacing="12" RowSpacing="8">
+        <ContentControl Grid.Row="1" Content="{Binding Inspector}" IsVisible="{Binding Inspector, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="18,0,18,8">
+            <ContentControl.ContentTemplate><DataTemplate x:DataType="vm:RunInspector">
+                <local:RunStatusView/>
+            </DataTemplate></ContentControl.ContentTemplate>
+        </ContentControl>
+        <Grid IsVisible="{Binding !IsPython}" x:Name="Panes" Grid.Row="2" Margin="18,0" ColumnDefinitions="*,0,0" RowDefinitions="*,0,0">
             <Grid RowDefinitions="Auto,*" RowSpacing="6">
                 <TextBlock Text="Исходный текст" Classes="caption"/>
                 <Border Grid.Row="1" Classes="surface" Padding="10" ClipToBounds="True">
-                    <edit:TextEditor Document="{Binding TextDocument}" WordWrap="True" FontSize="13"
+                    <edit:TextEditor x:Name="Source" WordWrap="True" FontSize="13"
                                      FontFamily="Menlo, Consolas, DejaVu Sans Mono, monospace"/>
                 </Border>
             </Grid>
-            <Grid RowDefinitions="Auto,*" RowSpacing="6" IsVisible="{Binding IsMarkdown}">
+            <GridSplitter x:Name="PreviewSplitter" Classes="divider" IsVisible="{Binding HasPreview}"
+                          ResizeBehavior="PreviousAndNext" AutomationProperties.Name="Размер предпросмотра"/>
+            <Grid x:Name="PreviewPane" RowDefinitions="Auto,*" RowSpacing="6" IsVisible="{Binding HasPreview}">
                 <TextBlock Text="Предпросмотр" Classes="caption"/>
                 <Border Grid.Row="1" Classes="surface" Padding="12,6" ClipToBounds="True">
-                    <md:MarkdownScrollViewer AssetPathRoot="{Binding DirectoryPath}" Markdown="{Binding MarkdownText}">
-                        <md:MarkdownScrollViewer.Plugins>
-                            <md:MdAvPlugins>
-                                <md:MdAvPlugins.PathResolver><local:LocalImageResolver/></md:MdAvPlugins.PathResolver>
-                            </md:MdAvPlugins>
-                        </md:MarkdownScrollViewer.Plugins>
-                        <md:MarkdownScrollViewer.Styles>
-                            <Style Selector="ct|CTextBlock.Heading1"><Setter Property="FontSize" Value="21"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
-                            <Style Selector="ct|CTextBlock.Heading2"><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
-                            <Style Selector="ct|CTextBlock.Heading3"><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
-                            <Style Selector="ct|CTextBlock.Heading4, ct|CTextBlock.Heading5, ct|CTextBlock.Heading6"><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
-                            <Style Selector="Border.Table, Grid.Table > Border"><Setter Property="BorderBrush" Value="{StaticResource Line}"/></Style>
-                            <Style Selector="Grid.Table > Border"><Setter Property="Background" Value="White"/></Style>
-                            <Style Selector="Grid.Table > Border.TableHeader"><Setter Property="Background" Value="{StaticResource AccentTint}"/></Style>
-                        </md:MarkdownScrollViewer.Styles>
-                    </md:MarkdownScrollViewer>
+                    <Grid>
+                        <local:DataPreview x:Name="DataPanel" IsVisible="{Binding !IsMarkdown}"/>
+                        <md:MarkdownScrollViewer IsVisible="{Binding IsMarkdown}" AssetPathRoot="{Binding DirectoryPath}" Markdown="{Binding MarkdownText}">
+                            <md:MarkdownScrollViewer.Plugins>
+                                <md:MdAvPlugins>
+                                    <md:MdAvPlugins.Plugins><mdsvg:SvgFormat/></md:MdAvPlugins.Plugins>
+                                    <md:MdAvPlugins.PathResolver><local:LocalImageResolver/></md:MdAvPlugins.PathResolver>
+                                </md:MdAvPlugins>
+                            </md:MarkdownScrollViewer.Plugins>
+                            <md:MarkdownScrollViewer.Styles>
+                                <Style Selector="ct|CTextBlock.Heading1"><Setter Property="FontSize" Value="21"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+                                <Style Selector="ct|CTextBlock.Heading2"><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+                                <Style Selector="ct|CTextBlock.Heading3"><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+                                <Style Selector="ct|CTextBlock.Heading4, ct|CTextBlock.Heading5, ct|CTextBlock.Heading6"><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+                                <Style Selector="Border.Table, Grid.Table > Border"><Setter Property="BorderBrush" Value="{StaticResource Line}"/></Style>
+                                <Style Selector="Grid.Table > Border"><Setter Property="Background" Value="White"/></Style>
+                                <Style Selector="Grid.Table > Border.TableHeader"><Setter Property="Background" Value="{StaticResource AccentTint}"/></Style>
+                            </md:MarkdownScrollViewer.Styles>
+                        </md:MarkdownScrollViewer>
+                    </Grid>
                 </Border>
             </Grid>
-        </UniformGrid>
-        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="18,6" MinHeight="26">
+        </Grid>
+        <Grid Grid.Row="2" IsVisible="{Binding IsPython}" RowDefinitions="3*,7,2*" Margin="18,0">
+            <Border Classes="surface" Padding="8" ClipToBounds="True">
+                <edit:TextEditor x:Name="Code" ShowLineNumbers="True" WordWrap="False" FontSize="14"
+                                 IsReadOnly="{Binding IsRunning}" LineNumbersForeground="#83889B"
+                                 FontFamily="Menlo, Consolas, DejaVu Sans Mono, monospace"/>
+            </Border>
+            <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="Transparent"/>
+            <Border Grid.Row="2" Background="#202435" CornerRadius="8" Padding="12,9" ClipToBounds="True">
+                <Grid RowDefinitions="Auto,*" RowSpacing="6">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                        <TextBlock VerticalAlignment="Center" Text="Вывод" Foreground="#EDF0FA" FontWeight="SemiBold"/>
+                        <Button Grid.Column="2" Content="Открыть отчёт" IsVisible="{Binding HasReport}" Command="{Binding OpenReportCommand}"
+                                MinHeight="24" Padding="8,2" ToolTip.Tip="Добавить отчёт и созданные скриптом одноимённые SVG и CSV в проект"/>
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding RunSummary}" Foreground="#BAC4DF" FontSize="12"/>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                        <SelectableTextBlock Text="{Binding ConsoleText}" Foreground="#E8EDFC" FontSize="13"
+                                             FontFamily="Menlo, Consolas, DejaVu Sans Mono, monospace"/>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" Margin="18,6" MinHeight="26">
             <TextBlock Classes="caption" AutomationProperties.LiveSetting="Polite" Text="{Binding Status}" VerticalAlignment="Center" TextWrapping="Wrap"/>
             <Button Grid.Column="1" Classes="transparent" Content="Закрыть без сохранения"
                     Command="{Binding DiscardAndCloseCommand}" IsVisible="{Binding IsDirty}"/>
+            <Button Grid.Column="2" Classes="transparent" Content="Клавиши">
+                <Button.Flyout>
+                    <Flyout Placement="TopEdgeAlignedRight">
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="section" Text="Сочетания с Ctrl или ⌘"/>
+                            <TextBlock Text="S   Сохранить      W   Закрыть      F   Найти"/>
+                            <TextBlock Text="Z   Отменить      Shift + Z   Повторить"/>
+                            <StackPanel IsVisible="{Binding IsMarkdown}" Spacing="6">
+                                <TextBlock Classes="section" Text="Markdown" Margin="0,6,0,0"/>
+                                <TextBlock Text="B   Полужирный      I   Курсив      Shift + X   Зачеркнуть"/>
+                                <TextBlock Text="K   Ссылка      E   Код      Shift + K   Блок кода"/>
+                                <TextBlock Text="1–6   Уровень заголовка      Shift + 9   Цитата"/>
+                                <TextBlock Text="Shift + 7   Нумерация      Shift + 8   Маркеры"/>
+                            </StackPanel>
+                            <StackPanel IsVisible="{Binding IsPython}" Spacing="6">
+                                <TextBlock Text="/   Добавить или снять комментарий"/>
+                                <TextBlock Classes="section" Text="Python" Margin="0,6,0,0"/>
+                                <TextBlock Text="F5   Запустить      Shift + F5   Остановить"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
         </Grid>
     </Grid>
 </UserControl>

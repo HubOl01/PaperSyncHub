@@ -16,12 +16,16 @@ public class ExecutionLogRepository
     {
     }
 
+    public Task<ExecutionLog?> LatestAsync(int artifactId) => Context.ExecutionLogs.AsNoTracking()
+        .Where(x => x.ArtifactId == artifactId)
+        .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).FirstOrDefaultAsync();
+
     public async Task<List<ExecutionLog>>
         GetByArtifactIdAsync(int artifactId)
     {
         return await Context.ExecutionLogs
             .Where(x => x.ArtifactId == artifactId)
-            .OrderByDescending(x => x.CreatedAt)
+            .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
             .ToListAsync();
     }
 }

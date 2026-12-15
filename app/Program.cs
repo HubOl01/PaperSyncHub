@@ -20,5 +20,6 @@ sealed class Program
             .WithDeveloperTools()
 #endif
             .WithInterFont()
+            .With(App.EditorFonts)
             .LogToTrace();
 }

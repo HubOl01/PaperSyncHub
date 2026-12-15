@@ -34,7 +34,20 @@ public class GitCommitRepository
 
     public async Task AddAsync(GitCommit commit)
     {
-        await _context.GitCommits.AddAsync(commit);
-        await _context.SaveChangesAsync();
+        var project = await _context.Projects.FindAsync(commit.ProjectId)
+            ?? throw new System.InvalidOperationException("Проект не найден.");
+        var previous = project.GitCommitHash;
+        project.GitCommitHash = commit.CommitHash;
+        try
+        {
+            await _context.GitCommits.AddAsync(commit);
+            await _context.SaveChangesAsync();
+        }
+        catch
+        {
+            _context.Entry(commit).State = EntityState.Detached;
+            project.GitCommitHash = previous;
+            throw;
+        }
     }
 }

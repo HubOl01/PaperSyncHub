@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420">
+<rect width="760" height="420" fill="#f7f8fb" rx="14"/>
+<g fill="#283752" font-family="sans-serif" font-size="15" text-anchor="middle">
+<text x="380" y="33" font-weight="bold" font-size="19">Доля заданий с ожиданием до 5 мин, %</text>
+<text x="85" y="72">Заданий/ч</text>
+<text x="214" y="72">Узлов: 2</text>
+<text x="330" y="72">Узлов: 3</text>
+<text x="446" y="72">Узлов: 4</text>
+<text x="562" y="72">Узлов: 5</text>
+<text x="678" y="72">Узлов: 6</text>
+<text x="85" y="114">8</text>
+<text x="85" y="165">12</text>
+<text x="85" y="216">16</text>
+<text x="85" y="267">20</text>
+<text x="85" y="318">24</text>
+<text x="85" y="369">28</text>
+<rect x="160" y="87" width="108" height="44" rx="6" fill="#c5e8e2"/>
+<text x="214" y="115" fill="#283752">84.8</text>
+<rect x="276" y="87" width="108" height="44" rx="6" fill="#146959"/>
+<text x="330" y="115" fill="white">98.5</text>
+<rect x="392" y="87" width="108" height="44" rx="6" fill="#146959"/>
+<text x="446" y="115" fill="white">99.9</text>
+<rect x="508" y="87" width="108" height="44" rx="6" fill="#146959"/>
+<text x="562" y="115" fill="white">100.0</text>
+<rect x="624" y="87" width="108" height="44" rx="6" fill="#146959"/>
+<text x="678" y="115" fill="white">100.0</text>
+<rect x="160" y="138" width="108" height="44" rx="6" fill="#ffdaac"/>
+<text x="214" y="166" fill="#283752">58.7</text>
+<rect x="276" y="138" width="108" height="44" rx="6" fill="#c5e8e2"/>
+<text x="330" y="166" fill="#283752">93.0</text>
+<rect x="392" y="138" width="108" height="44" rx="6" fill="#146959"/>
+<text x="446" y="166" fill="white">99.2</text>
+<rect x="508" y="138" width="108" height="44" rx="6" fill="#146959"/>
+<text x="562" y="166" fill="white">100.0</text>
+<rect x="624" y="138" width="108" height="44" rx="6" fill="#146959"/>
+<text x="678" y="166" fill="white">100.0</text>
+<rect x="160" y="189" width="108" height="44" rx="6" fill="#fec5bf"/>
+<text x="214" y="217" fill="#283752">22.5</text>
+<rect x="276" y="189" width="108" height="44" rx="6" fill="#c5e8e2"/>
+<text x="330" y="217" fill="#283752">81.7</text>
+<rect x="392" y="189" width="108" height="44" rx="6" fill="#146959"/>
+<text x="446" y="217" fill="white">97.2</text>
+<rect x="508" y="189" width="108" height="44" rx="6" fill="#146959"/>
+<text x="562" y="217" fill="white">99.7</text>
+<rect x="624" y="189" width="108" height="44" rx="6" fill="#146959"/>
+<text x="678" y="217" fill="white">100.0</text>
+<rect x="160" y="240" width="108" height="44" rx="6" fill="#fec5bf"/>
+<text x="214" y="268" fill="#283752">7.1</text>
+<rect x="276" y="240" width="108" height="44" rx="6" fill="#ffdaac"/>
+<text x="330" y="268" fill="#283752">56.1</text>
+<rect x="392" y="240" width="108" height="44" rx="6" fill="#c5e8e2"/>
+<text x="446" y="268" fill="#283752">91.9</text>
+<rect x="508" y="240" width="108" height="44" rx="6" fill="#146959"/>
+<text x="562" y="268" fill="white">98.8</text>
+<rect x="624" y="240" width="108" height="44" rx="6" fill="#146959"/>
+<text x="678" y="268" fill="white">99.9</text>
+<rect x="160" y="291" width="108" height="44" rx="6" fill="#fec5bf"/>
+<text x="214" y="319" fill="#283752">3.4</text>
+<rect x="276" y="291" width="108" height="44" rx="6" fill="#fec5bf"/>
+<text x="330" y="319" fill="#283752">24.0</text>
+<rect x="392" y="291" width="108" height="44" rx="6" fill="#ffdaac"/>
+<text x="446" y="319" fill="#283752">79.4</text>
+<rect x="508" y="291" width="108" height="44" rx="6" fill="#146959"/>
+<text x="562" y="319" fill="white">96.2</text>
+<rect x="624" y="291" width="108" height="44" rx="6" fill="#146959"/>
+<text x="678" y="319" fill="white">99.5</text>
+<rect x="160" y="342" width="108" height="44" rx="6" fill="#fec5bf"/>
+<text x="214" y="370" fill="#283752">2.3</text>
+<rect x="276" y="342" width="108" height="44" rx="6" fill="#fec5bf"/>
+<text x="330" y="370" fill="#283752">9.4</text>
+<rect x="392" y="342" width="108" height="44" rx="6" fill="#ffdaac"/>
+<text x="446" y="370" fill="#283752">55.3</text>
+<rect x="508" y="342" width="108" height="44" rx="6" fill="#c5e8e2"/>
+<text x="562" y="370" fill="#283752">90.8</text>
+<rect x="624" y="342" width="108" height="44" rx="6" fill="#146959"/>
+<text x="678" y="370" fill="white">98.4</text>
+</g></svg>
