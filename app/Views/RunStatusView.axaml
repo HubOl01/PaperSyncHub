@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:app.ViewModels" x:Class="app.Views.RunStatusView" x:DataType="vm:RunInspector">
+    <Border Background="{Binding Check.Background}" CornerRadius="8" Padding="12,8">
+        <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="{Binding Check.Title}" FontWeight="SemiBold" Foreground="{Binding Check.Ink}"
+                               AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Check.Detail}" FontSize="12" Foreground="{Binding Check.Ink}"
+                               TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Check.Detail}"/>
+                </StackPanel>
+                <Button Grid.Column="1" Content="Проверить" Command="{Binding RefreshCommand}" VerticalAlignment="Center"
+                        ToolTip.Tip="Сравнить файлы и версию Python с последним запуском"/>
+                <ToggleButton Grid.Column="2" Content="Детали" IsChecked="{Binding Expanded, Mode=TwoWay}" VerticalAlignment="Center"
+                              ToolTip.Tip="Входные данные, код и результаты"/>
+            </Grid>
+            <ScrollViewer IsVisible="{Binding Expanded}" MaxHeight="155">
+                <StackPanel Spacing="4">
+                    <Grid ColumnDefinitions="*,Auto,*,Auto,*" ColumnSpacing="6" Margin="0,2,0,6"
+                          IsVisible="{Binding Check.ScriptName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <Border Background="#CBFFFFFF" Padding="8,5" CornerRadius="6">
+                            <StackPanel><TextBlock FontSize="11" Classes="caption" Text="ВХОДЫ"/>
+                                <TextBlock Text="{Binding Check.InputNames}" FontSize="12" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Grid.Column="1" Text="→" VerticalAlignment="Center" Foreground="{Binding Check.Ink}"/>
+                        <Border Grid.Column="2" Background="#CBFFFFFF" Padding="8,5" CornerRadius="6">
+                            <StackPanel><TextBlock FontSize="11" Classes="caption" Text="СКРИПТ"/>
+                                <TextBlock Text="{Binding Check.ScriptName}" FontSize="12" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Grid.Column="3" Text="→" VerticalAlignment="Center" Foreground="{Binding Check.Ink}"/>
+                        <Border Grid.Column="4" Background="#CBFFFFFF" Padding="8,5" CornerRadius="6">
+                            <StackPanel><TextBlock FontSize="11" Classes="caption" Text="РЕЗУЛЬТАТЫ"/>
+                                <TextBlock Text="{Binding Check.OutputNames}" FontSize="12" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <SelectableTextBlock Text="{Binding Check.Evidence}" TextWrapping="Wrap" FontSize="12"
+                        FontFamily="Menlo, Consolas, DejaVu Sans Mono, monospace" Foreground="{Binding Check.Ink}"/>
+                    <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{Binding Check.Ink}"
+                        Text="В скрипте укажите по одному файлу из той же папки на строку: # input: data.csv или # output: plot.png. Одноимённые MD, CSV и SVG проверяются автоматически. Для передачи добавьте файлы в проект."/>
+                </StackPanel>
+            </ScrollViewer>
+        </StackPanel>
+    </Border>
+</UserControl>

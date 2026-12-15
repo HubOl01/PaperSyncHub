@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:app.ViewModels" xmlns:models="using:app.Models"
+        xmlns:local="using:app.Views" xmlns:vm="using:app.ViewModels" xmlns:models="using:app.Models"
         x:Class="app.Views.ExecutionWindow" x:DataType="vm:ExecutionViewModel"
-        Title="Вычисления проекта" Width="540" Height="430" MinWidth="360" MinHeight="300" WindowStartupLocation="CenterOwner">
+        Title="Вычисления проекта" Width="690" Height="650" MinWidth="480" MinHeight="480" WindowStartupLocation="CenterOwner">
     <Grid RowDefinitions="Auto,*">
         <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="18,14">
             <StackPanel Spacing="8">
@@ -17,6 +17,11 @@
                 </Grid>
                 <SelectableTextBlock Text="{Binding SelectedScript.RelativePath}" FontSize="12" Foreground="{StaticResource Muted}"
                                      MaxLines="2" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" ToolTip.Tip="{Binding SelectedScript.RelativePath}"/>
+                <ContentControl Content="{Binding Inspector}" IsVisible="{Binding Inspector, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <ContentControl.ContentTemplate><DataTemplate x:DataType="vm:RunInspector">
+                        <local:RunStatusView/>
+                    </DataTemplate></ContentControl.ContentTemplate>
+                </ContentControl>
                 <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding Status}" TextWrapping="Wrap"
                            IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
             </StackPanel>
@@ -30,7 +35,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="models:ExecutionLog">
                                 <Border Classes="surface" Margin="0,0,0,8">
-                                    <Grid RowDefinitions="Auto,Auto">
+                                    <Grid RowDefinitions="Auto,Auto,Auto">
                                         <Border Background="#F1F1F7" CornerRadius="8,8,0,0" Padding="10,6">
                                             <WrapPanel>
                                                 <TextBlock Classes="caption" Text="{Binding CreatedAt, StringFormat='{}{0:dd.MM.yyyy HH:mm} UTC'}" Margin="0,0,12,0"/>
@@ -40,6 +45,9 @@
                                         </Border>
                                         <SelectableTextBlock Grid.Row="1" Margin="10,8" Text="{Binding Output}" TextWrapping="Wrap"
                                                              FontFamily="Menlo, Consolas, DejaVu Sans Mono, monospace"/>
+                                        <Expander Grid.Row="2" Header="Файлы и версия Python" HorizontalAlignment="Stretch">
+                                            <SelectableTextBlock Text="{Binding Summary}" FontSize="12" TextWrapping="Wrap" FontFamily="Menlo, Consolas, monospace"/>
+                                        </Expander>
                                     </Grid>
                                 </Border>
                             </DataTemplate>

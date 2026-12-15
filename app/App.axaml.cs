@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Media;
+using System.Collections.Generic;
 using Avalonia.Data.Core;
 using Avalonia.Data.Core.Plugins;
 using System.Linq;
@@ -14,6 +16,15 @@ namespace app;
 
 public partial class App : Application
 {
+    // Markdown inline code requests Consolas even on systems without that font.
+    public static FontManagerOptions EditorFonts => new()
+    {
+        FontFamilyMappings = new Dictionary<string, FontFamily>(System.StringComparer.OrdinalIgnoreCase)
+        {
+            ["Consolas"] = new FontFamily("Menlo, DejaVu Sans Mono, Courier New, monospace")
+        }
+    };
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);

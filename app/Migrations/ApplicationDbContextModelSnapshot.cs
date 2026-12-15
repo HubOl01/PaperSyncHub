@@ -15,7 +15,7 @@ namespace app.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.8");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("app.Models.Artifact", b =>
                 {
@@ -120,6 +120,9 @@ namespace app.Migrations
 
                     b.Property<int>("DurationMs")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("EvidenceJson")
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("ExitCode")
                         .HasColumnType("INTEGER");

@@ -7,8 +7,9 @@ namespace app.ViewModels;
 
 public partial class MainWindowViewModel : ViewModelBase
 {
-    [ObservableProperty]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ProjectPage))]
     private ViewModelBase _currentPage;
+    public ProjectPageViewModel? ProjectPage => CurrentPage as ProjectPageViewModel;
     
     
     public readonly ProjectRepository ProjectRepo;
@@ -40,7 +41,7 @@ public partial class MainWindowViewModel : ViewModelBase
     
     public void NavigateToProject(Project project)
     {
-        var gitService = new GitService(GitCommitRepo, ArtifactRepo, ArtifactDependencyRepo);
+        var gitService = new GitService(project, GitCommitRepo, ArtifactRepo, ArtifactDependencyRepo);
         var vm = new ProjectPageViewModel(project, this, ArtifactRepo, GitCommitRepo, gitService);
         LastProjectPage = vm;
         CurrentPage = vm;

@@ -1,0 +1,13 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="using:app.Models" x:Class="app.Views.RemoveProjectWindow" x:DataType="models:Project"
+        Title="Удаление проекта" Width="440" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" Background="White">
+    <StackPanel Margin="24,20" Spacing="12">
+        <TextBlock Classes="title" Text="Удалить проект?"/>
+        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Отмена" IsCancel="True" IsDefault="True" Click="Cancel"/>
+            <Button Content="Удалить проект" Background="#BC2C3B" Foreground="White" Click="Confirm"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

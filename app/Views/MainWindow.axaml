@@ -1,11 +1,68 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:app.ViewModels"
-        x:Class="app.Views.MainWindow"
-        x:DataType="vm:MainWindowViewModel"
-        Title="ОргСтатья"
-        Width="1080" Height="680" MinWidth="660" MinHeight="460">
-
-    <ContentControl Content="{Binding CurrentPage}"/>
-
+        x:Class="app.Views.MainWindow" x:DataType="vm:MainWindowViewModel"
+        Title="ОргСтатья" Width="1080" Height="720" MinWidth="660" MinHeight="500">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="6,1">
+            <Menu Background="Transparent">
+                <MenuItem Header="_Файл">
+                    <MenuItem Header="Новый проект" Click="NewProject"/>
+                    <MenuItem Header="Открыть проект…" Click="Projects"/>
+                    <Separator/>
+                    <MenuItem Header="Новый документ Markdown" IsEnabled="{Binding ProjectPage, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding ProjectPage.BeginFileCommand}" CommandParameter=".md"/>
+                    <MenuItem Header="Новый скрипт Python" IsEnabled="{Binding ProjectPage, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding ProjectPage.BeginFileCommand}" CommandParameter=".py"/>
+                    <MenuItem Header="Добавить файлы…" IsEnabled="{Binding ProjectPage, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding ProjectPage.AddArtifactFromFileCommand}"/>
+                    <MenuItem Header="Сохранить" IsEnabled="{Binding ProjectPage.Editor, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" Command="{Binding ProjectPage.Editor.SaveFileCommand}"/>
+                    <MenuItem Header="Закрыть файл" IsEnabled="{Binding ProjectPage.Editor, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" Command="{Binding ProjectPage.Editor.CloseFileCommand}"/>
+                    <Separator/>
+                    <MenuItem Header="Импортировать архив…" Click="Import"/>
+                    <MenuItem Header="Экспортировать проект с историей…" Click="ExportProject"
+                              IsEnabled="{Binding ProjectPage, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                    <MenuItem Header="Экспортировать все проекты и шаблоны…" Click="ExportAll"/>
+                    <Separator/>
+                    <MenuItem Header="Выход" Click="Exit"/>
+                </MenuItem>
+                <MenuItem Header="_Правка" IsEnabled="{Binding ProjectPage.Editor, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+                    <MenuItem Header="Отменить" Click="Edit" Tag="undo"/>
+                    <MenuItem Header="Повторить" Click="Edit" Tag="redo"/>
+                    <Separator/>
+                    <MenuItem Header="Вырезать" Click="Edit" Tag="cut"/>
+                    <MenuItem Header="Копировать" Click="Edit" Tag="copy"/>
+                    <MenuItem Header="Вставить" Click="Edit" Tag="paste"/>
+                    <MenuItem Header="Выделить всё" Click="Edit" Tag="all"/>
+                    <MenuItem Header="Найти…" Click="Edit" Tag="find"/>
+                </MenuItem>
+                <MenuItem Header="_Вид">
+                    <MenuItem Header="Главная" Click="Home"/>
+                    <MenuItem Header="Обзор проекта" IsEnabled="{Binding ProjectPage, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding ProjectPage.GoHomeCommand}"/>
+                    <MenuItem Header="Задачи" IsEnabled="{Binding ProjectPage, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding ProjectPage.ShowTasksCommand}"/>
+                    <MenuItem Header="Шаблоны" IsEnabled="{Binding ProjectPage, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding ProjectPage.ShowTemplatesCommand}"/>
+                </MenuItem>
+                <MenuItem Header="В_ерсии" IsEnabled="{Binding ProjectPage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <MenuItem Header="Создать снимок…" Command="{Binding ProjectPage.NewSnapshotCommand}"/>
+                    <MenuItem Header="История, сравнение и экспорт…" Command="{Binding ProjectPage.ShowGitPanelCommand}"/>
+                </MenuItem>
+                <MenuItem Header="_Запуск" IsEnabled="{Binding ProjectPage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <MenuItem Header="Запустить скрипт" InputGesture="F5" Command="{Binding ProjectPage.Editor.RunCommand}"
+                              IsEnabled="{Binding ProjectPage.Editor.IsPython, FallbackValue=False}"/>
+                    <MenuItem Header="Остановить" InputGesture="Shift+F5" Command="{Binding ProjectPage.Editor.RunCancelCommand}"
+                              IsEnabled="{Binding ProjectPage.Editor.IsRunning, FallbackValue=False}"/>
+                    <MenuItem Header="Вычисления и журнал…" Command="{Binding ProjectPage.ShowExecutionCommand}"/>
+                </MenuItem>
+                <MenuItem Header="По_мощь">
+                    <MenuItem x:Name="ShortcutHelp" Header="Горячие клавиши" Click="Help" Tag="keys" InputGesture="F1"/>
+                    <MenuItem Header="Как передать проект" Click="Help" Tag="transfer"/>
+                    <MenuItem Header="О программе" Click="Help" Tag="about"/>
+                </MenuItem>
+            </Menu>
+        </Border>
+        <ContentControl Grid.Row="1" Content="{Binding CurrentPage}"/>
+        <Border x:Name="Notification" Grid.Row="2" Background="{StaticResource AccentTint}" Padding="12,4" IsVisible="False">
+            <Grid ColumnDefinitions="*,Auto">
+                <SelectableTextBlock x:Name="Message" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Classes="transparent" Content="×" Click="Dismiss"/>
+            </Grid>
+        </Border>
+    </Grid>
 </Window>

@@ -8,11 +8,13 @@ namespace app.Models;
 public class GitCommit
 {
     [Key]
-    public string CommitHash { get; set; }
+    public string CommitHash { get; set; } = "";
+    [NotMapped] public bool HasSnapshot => CommitHash.Length == 40;
+    [NotMapped] public string Label => $"{CommitHash[..Math.Min(8, CommitHash.Length)]} · {Message}";
     public int ProjectId { get; set; }
 
-    public string Message { get; set; }
-    public string AuthorName { get; set; }
+    public string Message { get; set; } = "";
+    public string AuthorName { get; set; } = "";
     public DateTime CreatedAt { get; set; }
     
     public Project? Project { get; set; }

@@ -10,4 +10,7 @@ public partial class HomePageView : UserControl
     {
         InitializeComponent();
     }
+
+    private void Import(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        (TopLevel.GetTopLevel(this) as MainWindow)?.Import(sender, e);
 }

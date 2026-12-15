@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:app.Views" xmlns:vm="using:app.ViewModels" x:Class="app.Views.ImageFileView" x:DataType="vm:ImageFileViewModel">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="18,12" RowSpacing="8">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+            <TextBlock Classes="section" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Dimensions}" VerticalAlignment="Center"/>
+            <Button Grid.Column="2" Classes="icons" Command="{Binding CloseCommand}" ToolTip.Tip="Закрыть" AutomationProperties.Name="Закрыть">
+                <Svg Path="/Assets/close.svg" Width="20" Height="20"/>
+            </Button>
+            <Button Grid.Column="3" Classes="transparent" ToolTip.Tip="Удалить из проекта…" AutomationProperties.Name="Удалить из проекта…"
+                    Command="{Binding $parent[local:ProjectPageView].((vm:ProjectPageViewModel)DataContext).DeleteArtifactCommand}"
+                    CommandParameter="{Binding $parent[Window]}">
+                <Svg Path="/Assets/delete.svg" Width="16" Height="16"/>
+            </Button>
+        </Grid>
+        <WrapPanel Grid.Row="1">
+            <ToggleButton x:Name="ActualSize" Content="100 %" ToolTip.Tip="Натуральный размер" Margin="0,0,6,4"/>
+            <Button Content="Повернуть на 90°" Margin="0,0,6,4" Command="{Binding RotateCommand}"/>
+            <Button Content="Отразить" Margin="0,0,6,4" ToolTip.Tip="Отразить по горизонтали" Command="{Binding FlipCommand}"/>
+            <Button Content="Сохранить копию PNG…" Classes="primary" Click="SaveCopy" Margin="0,0,0,4"/>
+        </WrapPanel>
+        <Border Grid.Row="2" Classes="surface" Padding="8" ClipToBounds="True">
+            <Grid>
+                <Image Source="{Binding Picture}" Stretch="Uniform" IsVisible="{Binding !#ActualSize.IsChecked}"/>
+                <ScrollViewer IsVisible="{Binding #ActualSize.IsChecked}" HorizontalScrollBarVisibility="Auto">
+                    <Image Source="{Binding Picture}" Stretch="None"/>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+        <TextBlock Grid.Row="3" Classes="caption" TextWrapping="Wrap" Text="{Binding Status}"/>
+    </Grid>
+</UserControl>

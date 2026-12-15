@@ -1,0 +1,20 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="using:app.Models" x:Class="app.Views.RemoveFileWindow" x:DataType="models:Artifact"
+        Title="Удаление файла" Width="440" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" Background="White">
+    <StackPanel Margin="24,20" Spacing="12">
+        <TextBlock Classes="title" Text="Удалить файл из проекта?"/>
+        <StackPanel Spacing="4">
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Classes="caption" Text="{Binding RelativePath}" TextWrapping="Wrap" MaxLines="3"
+                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding RelativePath}"/>
+        </StackPanel>
+        <TextBlock Text="Оригинал останется на диске. Сохранённые снимки не изменятся." TextWrapping="Wrap"/>
+        <TextBlock IsVisible="{Binding Type, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ArtifactType.Code}}"
+                   Text="Журнал запусков этого скрипта будет удалён." TextWrapping="Wrap"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
+            <Button Content="Отмена" IsCancel="True" IsDefault="True" Click="Cancel"/>
+            <Button Content="Удалить из проекта" Background="#BC2C3B" Foreground="White" Click="Confirm"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

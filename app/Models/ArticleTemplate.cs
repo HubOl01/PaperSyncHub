@@ -13,5 +13,6 @@ public class ArticleTemplate
         "academic" => "Академические",
         _ => Format
     };
+    public string Body { get; set; } = "";
     public string[] Examples { get; set; } = [];
 }
