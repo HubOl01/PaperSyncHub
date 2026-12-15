@@ -45,6 +45,7 @@ Path("total.txt").write_text(str(hours * 60))
 - [Итерация 4-5](iterations/part_2/Iteration_4_5.md)
 - [Итерация 6](iterations/part_2/Iteration_6.md)
 - [Итерация 7. Проектирование взаимодействия](iterations/part_2/Iteration_7.md) — интерактивный эволюционный прототип на Avalonia, цифровой, вертикальный по ключевым сценариям, высокой детализации.
+- [Итерация 8. Итоги проекта «ОргСтатья»](iterations/part_2/Iteration_8.md) — архитектура, интерфейс и демонстрация прототипа. [Итоговая презентация](iterations/part_2/Presentations/ОргСтатья_Итерация_8.pptx).
 
 ## Состав команды
 - Куличков Олег [@HubOl01](https://github.com/HubOl01)

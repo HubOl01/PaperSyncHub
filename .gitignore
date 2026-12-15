@@ -487,3 +487,5 @@ out/
 
 tests/
 docs/
+
+.DS_Store
